@@ -209,7 +209,7 @@ Decisions and things to know:
 ## Phase 8: Conversation state machine (RN-06..13, RN-32)
 
 - Steps from the schema: `IDLE`, `SELECTING_SERVICE`, `SELECTING_DAY`, `SELECTING_SLOT`, `CONFIRMING`; transitions as a discriminated union.
-- Deterministic path without AI using interactive messages: greeting + catalog, service, day, 3-5 slots, summary, confirm (RN-06, RN-09, RN-13).
+- Deterministic path without AI using interactive messages: greeting + catalog, service, day, up to 9 slots + "Otro día", summary, confirm (RN-06, RN-09, RN-13).
 - Taken slot: say so and offer nearest slots (RN-24); expiry message; "change something" returns to service/day.
 - Payment-at-shop reminder (RN-10); off-topic one-liner (RN-11) and fixed fallback menu after 2 failures (RN-12).
 - Persist state and message history (`conversations`, `conversation_messages`).

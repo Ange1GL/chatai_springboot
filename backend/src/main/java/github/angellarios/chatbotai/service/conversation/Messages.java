@@ -21,7 +21,7 @@ import java.util.List;
 public final class Messages {
 
     /** WhatsApp list rows: 10 at most in total, including the "other" rows we add. */
-    public static final int MAX_OFFERED_SLOTS = 5;
+    public static final int MAX_OFFERED_SLOTS = 9;
     public static final int MAX_OFFERED_DAYS = 8;
 
     private Messages() {
@@ -181,7 +181,7 @@ public final class Messages {
         public static final String NO_SLOTS = "Ese día no tengo horarios disponibles.";
         public static final String SLOT_TAKEN = "Ese horario ya no está disponible 😕. Estos son los más cercanos:";
         public static final String SLOT_NOT_AVAILABLE = "Ese horario no está disponible. Estos son los que tengo:";
-        public static final String NO_EXACT_TIME = "A esa hora no tengo lugar. Estos son los más cercanos:";
+        public static final String NO_EXACT_TIME = "Ese horario ya está ocupado 😕. Los más cercanos son:";
         public static final String HOLD_EXPIRED = "Se acabó el tiempo para confirmar y liberé el horario. Estos son los disponibles:";
         public static final String NOTHING_BOOKED = "Listo, no agendé nada. Cuando quieras agendar, escríbeme 👋";
         public static final String CATALOG_EMPTY = "Por ahora no tengo servicios disponibles. Intenta de nuevo más tarde 🙏";

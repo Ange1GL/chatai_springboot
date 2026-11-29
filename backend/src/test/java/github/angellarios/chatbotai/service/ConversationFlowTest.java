@@ -219,9 +219,9 @@ public class ConversationFlowTest extends ApiTestSupport {
 
         Sent slots = tap("day:" + TUESDAY);
         assertThat(slots.body()).startsWith("Martes 1 de diciembre");
-        assertThat(slots.rowIds()).hasSize(6).endsWith("menu:other-day");                // 5 times + "otro día"
+        assertThat(slots.rowIds()).hasSize(10).endsWith("menu:other-day");               // 9 times + "otro día"
         assertThat(slots.rowTitles().getFirst()).isEqualTo("10:00 am");                   // spread across the day, first and last included
-        assertThat(slots.rowTitles().get(4)).isEqualTo("7:30 pm");
+        assertThat(slots.rowTitles().get(8)).isEqualTo("7:30 pm");
         assertThat(state().getStep()).isEqualTo(ConversationStep.SELECTING_SLOT);
         assertThat(state().getSelectedDate()).isEqualTo(TUESDAY);
 
@@ -280,7 +280,7 @@ public class ConversationFlowTest extends ApiTestSupport {
     void aTypedTimeThatIsNotFreeOffersTheNearestOnes() {
         say("quiero un corte el martes");                    // the slot list of Tuesday
         Sent near = say("a las 7:10 pm");                     // 7:10 is not on the grid
-        assertThat(near.body()).contains("A esa hora no tengo lugar");
+        assertThat(near.body()).contains("Ese horario ya está ocupado");
         assertThat(near.rowTitles()).contains("7:15 pm");
     }
 

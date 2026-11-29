@@ -463,7 +463,7 @@ public class ConversationService implements IncomingMessageHandler {
                 new ConversationState(ConversationStep.SELECTING_DAY, service.getId(), null, null, ctx.rescheduleId(), 0));
     }
 
-    /** Up to 5 free times of a day. With a wanted time: that exact slot books, else the nearest ones show. */
+    /** Up to 9 free times of a day (a list holds 10 rows: the last is "Otro día"). With a wanted time: that exact slot books, else the nearest ones show. */
     private Turn slotsTurn(Ctx ctx, ServiceEntity service, LocalDate date, SlotOptions options) {
         List<Slot> slots = availability.getSlots(service.getCode(), date, ctx.now());
         if (slots.isEmpty()) {

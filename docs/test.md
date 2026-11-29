@@ -56,7 +56,7 @@ Atajos: `quiero un corte mañana a las 4`, `barba el viernes`, `combo hoy`.
 ### Empalmes y disponibilidad
 | Escribes | Debe pasar |
 |---|---|
-| `corte mañana a las 10` (ocupado) | "A esa hora no tengo lugar. Estos son los más cercanos:" sin 10:00-12:00 |
+| `corte mañana a las 10` (ocupado) | "Ese horario ya está ocupado 😕. Los más cercanos son:" sin 10:00-12:00 |
 | `corte mañana a las 4 pm` (ocupado) | Ofrece horarios cercanos, no el de las 16:00 |
 | `corte mañana a las 11:15` | Tampoco: se empalma con la cita de 11:00-11:30 |
 | `corte mañana a las 2 pm` | Es la comida: ofrece los más cercanos, nunca dentro de 14:00-15:00 |
