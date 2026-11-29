@@ -134,7 +134,7 @@ github.angellarios.chatbotai
 - No `null` returns for collections. No raw types, no `@SuppressWarnings` without a comment.
 - Business errors are exceptions in `exception`, mapped to HTTP in **one** `@RestControllerAdvice` (`GlobalExceptionHandler`, `ProblemDetail`, RFC 9457). Never leak stack traces or SQL.
 - Time: inject a `Clock` instead of calling `Instant.now()`, so tests can control time. Store `Instant` / `timestamptz`; convert to the shop zone (`America/Mexico_City`) only at the edges.
-- Money: integer cents (`long priceCents`) plus currency (`MXN`), never `double`/`float`.
+- Money: whole currency units (`int price`, 200 means 200 pesos) plus currency (`MXN`), never `double`/`float`/`BigDecimal` cents.
 - Small, single-purpose classes; no circular dependencies between packages or between services (if two services need each other, extract the shared part).
 
 ## JPA entity relationships (mandatory pattern)
@@ -215,7 +215,7 @@ Reference layout: https://github.com/Ange1GL/bookingai_app (`backend/src/main/re
 
 ## Business rules to respect
 
-- **Catalog (RN-01..05):** customer sees name and price only, **never duration**. Price in integer cents with currency (`MXN`). Appointments store a **snapshot** of price and duration. `COMBO` is one continuous block with its own duration.
+- **Catalog (RN-01..05):** customer sees name and price only, **never duration**. Price in whole currency units (`int`) with currency (`MXN`). Appointments store a **snapshot** of price and duration. `COMBO` is one continuous block with its own duration.
 - **Availability (RN-14..20):** per-day business hours and breaks in the shop time zone (`America/Mexico_City`), stored as UTC `timestamptz`. 15-minute grid. A slot is offered only if the full duration fits and nothing overlaps (`HELD`/`CONFIRMED` or manual blocks). Min lead time 60 min, max window 30 days, optional buffer 0-10 min.
 - **Lifecycle (RN-21..22):** `HELD → CONFIRMED | EXPIRED`, `CONFIRMED → CANCELLED | COMPLETED | NO_SHOW`. Only `HELD` and `CONFIRMED` occupy the agenda. A hold lasts 5 minutes.
 - **Confirmation (RN-09):** always show a summary (service, price, date, time, name). Only explicit confirmation moves to `CONFIRMED`.
@@ -251,7 +251,7 @@ alter table appointment
 
 - Compute availability with **one query** (fetch the day's appointments and blocks, compute free slots in memory). Never query per slot.
 - No N+1: `JOIN FETCH`, `@EntityGraph`, or batched loads (`WHERE id IN (...)`). A test counts queries on critical flows (catalog, availability, booking, agenda).
-- Types: `timestamptz` ↔ `Instant`, money as integer cents, no local-time columns.
+- Types: `timestamptz` ↔ `Instant`, money as whole units (`integer`), no local-time columns.
 - Indexes: `appointment (starts_at)`; the WhatsApp message id is the primary key of the processed-messages table; partial indexes on active statuses if the table grows.
 - HikariCP pool of 5-10 connections per instance; set `statement_timeout` and `idle_in_transaction_session_timeout` (connection init SQL or JDBC URL options).
 - Cache catalog and hours in memory with a short TTL (Caffeine, `@Cacheable` on the application side). No Redis.

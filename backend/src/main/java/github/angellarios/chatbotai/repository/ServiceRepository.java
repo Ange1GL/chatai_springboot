@@ -21,10 +21,10 @@ public interface ServiceRepository extends JpaRepository<ServiceEntity, Long> {
     /** For the seed: creates the service only when its code is missing, never overwrites an edited price. */
     @Modifying(clearAutomatically = true)
     @Query(value = """
-            insert into service (code, name, price_cents, currency, duration_minutes)
-            values (:code, :name, :priceCents, 'MXN', :durationMinutes)
+            insert into service (code, name, price, currency, duration_minutes)
+            values (:code, :name, :price, 'MXN', :durationMinutes)
             on conflict (code) do nothing
             """, nativeQuery = true)
     int insertIfMissing(@Param("code") String code, @Param("name") String name,
-                        @Param("priceCents") int priceCents, @Param("durationMinutes") short durationMinutes);
+                        @Param("price") int price, @Param("durationMinutes") short durationMinutes);
 }

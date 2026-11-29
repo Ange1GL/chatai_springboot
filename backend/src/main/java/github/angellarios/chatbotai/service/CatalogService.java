@@ -86,7 +86,7 @@ public class CatalogService {
     public ServiceResponse update(Long id, UpdateServiceRequest request) {
         ServiceEntity service = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Service"));
         if (request.name() != null) service.setName(request.name().trim());
-        if (request.priceCents() != null) service.setPriceCents(request.priceCents());
+        if (request.price() != null) service.setPrice(request.price());
         if (request.currency() != null) service.setCurrency(request.currency());
         if (request.durationMinutes() != null) service.setDurationMinutes(request.durationMinutes().shortValue());
         if (request.active() != null) service.setActive(request.active());

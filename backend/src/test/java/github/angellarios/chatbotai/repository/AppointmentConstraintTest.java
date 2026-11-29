@@ -63,7 +63,7 @@ class AppointmentConstraintTest {
         haircut = new ServiceEntity();
         haircut.setCode("HAIRCUT");
         haircut.setName("Corte");
-        haircut.setPriceCents(15_000);
+        haircut.setPrice(150);
         haircut.setDurationMinutes((short) 30);
         haircut = services.save(haircut);
     }
@@ -76,7 +76,7 @@ class AppointmentConstraintTest {
         row.setStartsAt(startsAt);
         row.setEndsAt(startsAt.plus(minutes, ChronoUnit.MINUTES));
         row.setExpiresAt(status == AppointmentStatus.HELD ? Instant.now().plus(5, ChronoUnit.MINUTES) : null);
-        row.setPriceCentsSnapshot(haircut.getPriceCents());
+        row.setPriceSnapshot(haircut.getPrice());
         row.setDurationMinutesSnapshot(haircut.getDurationMinutes());
         row.setCustomerNameSnapshot("Ana");
         return row;

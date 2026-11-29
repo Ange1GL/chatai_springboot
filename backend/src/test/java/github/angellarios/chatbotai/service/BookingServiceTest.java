@@ -96,7 +96,7 @@ class BookingServiceTest extends ApiTestSupport {
         assertThat(held.getStartsAt()).isEqualTo(Instant.parse("2026-12-01T16:00:00Z"));
         assertThat(held.getEndsAt()).isEqualTo(Instant.parse("2026-12-01T16:45:00Z")); // the COMBO lasts 45 minutes
         assertThat(held.getExpiresAt()).isEqualTo(NOW.plus(5, ChronoUnit.MINUTES));    // RN-22
-        assertThat(held.getPriceCentsSnapshot()).isEqualTo(22_000);                    // RN-04
+        assertThat(held.getPriceSnapshot()).isEqualTo(220);                    // RN-04
         assertThat(held.getCurrencySnapshot()).isEqualTo("MXN");
         assertThat(held.getDurationMinutesSnapshot()).isEqualTo((short) 45);
         assertThat(held.getCustomerNameSnapshot()).isEqualTo("Ana");
@@ -180,11 +180,11 @@ class BookingServiceTest extends ApiTestSupport {
     void changingThePriceOrDurationLaterNeverAltersAnExistingAppointment() {
         AppointmentEntity held = hold(ana, "HAIRCUT", "10:00");
         ServiceEntity haircut = services.findByCodeAndActiveTrue("HAIRCUT").orElseThrow();
-        haircut.setPriceCents(99_000);
+        haircut.setPrice(99_000);
         haircut.setDurationMinutes((short) 60);
         services.saveAndFlush(haircut);
         AppointmentEntity after = appointments.findById(held.getId()).orElseThrow();
-        assertThat(after.getPriceCentsSnapshot()).isEqualTo(15_000);                   // RN-03, RN-04
+        assertThat(after.getPriceSnapshot()).isEqualTo(150);                   // RN-03, RN-04
         assertThat(after.getDurationMinutesSnapshot()).isEqualTo((short) 30);
         assertThat(after.getEndsAt()).isEqualTo(mx("10:30"));
     }
@@ -455,7 +455,7 @@ class BookingServiceTest extends ApiTestSupport {
         row.setStatus(AppointmentStatus.CANCELLED);
         row.setStartsAt(mx("10:00").plus(i * 30L, ChronoUnit.MINUTES));
         row.setEndsAt(row.getStartsAt().plus(30, ChronoUnit.MINUTES));
-        row.setPriceCentsSnapshot(15_000);
+        row.setPriceSnapshot(150);
         row.setDurationMinutesSnapshot((short) 30);
         row.setCustomerNameSnapshot("Ana");
         appointments.saveAndFlush(row);

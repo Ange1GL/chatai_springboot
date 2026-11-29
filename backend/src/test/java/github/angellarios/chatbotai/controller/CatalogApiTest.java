@@ -51,16 +51,16 @@ class CatalogApiTest extends ApiTestSupport {
     void theSeedCreatesThreeServicesWithPricesInCentsAndNeverOverwritesEdits() {
         List<ServiceEntity> services = serviceRepository.findAllByOrderByIdAsc();
         assertThat(services).extracting(ServiceEntity::getCode).containsExactly("HAIRCUT", "BEARD", "COMBO");
-        assertThat(services).extracting(ServiceEntity::getPriceCents).containsExactly(15_000, 10_000, 22_000);
+        assertThat(services).extracting(ServiceEntity::getPrice).containsExactly(150, 100, 220);
         assertThat(services).extracting(ServiceEntity::getDurationMinutes).containsExactly((short) 30, (short) 20, (short) 45);
         assertThat(services).extracting(ServiceEntity::getCurrency).containsOnly("MXN");
 
         ServiceEntity haircut = services.getFirst();
-        haircut.setPriceCents(18_000);
+        haircut.setPrice(18_000);
         serviceRepository.saveAndFlush(haircut);
         var again = shopSeeder.seed("Otra");
         assertThat(again.servicesCreated()).isZero();
-        assertThat(serviceRepository.findById(haircut.getId()).orElseThrow().getPriceCents()).isEqualTo(18_000);
+        assertThat(serviceRepository.findById(haircut.getId()).orElseThrow().getPrice()).isEqualTo(18_000);
     }
 
     // ---------------------------------------------------------------- what customers see (RN-01, RN-05)
@@ -69,10 +69,10 @@ class CatalogApiTest extends ApiTestSupport {
     void customersGetNameAndPriceOnlyNeverTheDuration() {
         List<CatalogItemResponse> items = catalogService.listForCustomers();
         assertThat(items).extracting(CatalogItemResponse::code).containsExactly("HAIRCUT", "BEARD", "COMBO");
-        assertThat(items.getFirst()).isEqualTo(new CatalogItemResponse("HAIRCUT", "Corte de cabello", 15_000, "MXN"));
+        assertThat(items.getFirst()).isEqualTo(new CatalogItemResponse("HAIRCUT", "Corte de cabello", 150, "MXN"));
         // the type itself has no duration, so it cannot leak from this path
         assertThat(Arrays.stream(CatalogItemResponse.class.getRecordComponents()).map(c -> c.getName()))
-                .containsExactly("code", "name", "priceCents", "currency");
+                .containsExactly("code", "name", "price", "currency");
     }
 
     @Test
@@ -99,10 +99,10 @@ class CatalogApiTest extends ApiTestSupport {
     @Test
     void createsAServiceWithMexicanPesosByDefault() throws Exception {
         mvc.perform(json(post("/admin/services").header("Authorization", admin),
-                "{\"code\":\"KIDS_CUT\",\"name\":\"Corte infantil\",\"priceCents\":12000,\"durationMinutes\":25}"))
+                "{\"code\":\"KIDS_CUT\",\"name\":\"Corte infantil\",\"price\":12000,\"durationMinutes\":25}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").value("KIDS_CUT")).andExpect(jsonPath("$.currency").value("MXN"))
-                .andExpect(jsonPath("$.priceCents").value(12000)).andExpect(jsonPath("$.active").value(true));
+                .andExpect(jsonPath("$.price").value(12000)).andExpect(jsonPath("$.active").value(true));
         assertThat(catalogService.listForCustomers()).extracting(CatalogItemResponse::code).contains("KIDS_CUT");
     }
 
@@ -110,18 +110,19 @@ class CatalogApiTest extends ApiTestSupport {
     void refusesDuplicateCodesAndBadValues() throws Exception {
         String auth = admin;
         mvc.perform(json(post("/admin/services").header("Authorization", auth),
-                "{\"code\":\"HAIRCUT\",\"name\":\"Otra\",\"priceCents\":100,\"durationMinutes\":30}"))
+                "{\"code\":\"HAIRCUT\",\"name\":\"Otra\",\"price\":100,\"durationMinutes\":30}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SERVICE_CODE_TAKEN"));
         String[] bad = {
-                "{\"code\":\"lower\",\"name\":\"X\",\"priceCents\":100,\"durationMinutes\":30}",         // code must be upper case
-                "{\"code\":\"NEG\",\"name\":\"X\",\"priceCents\":-1,\"durationMinutes\":30}",             // negative price
-                "{\"code\":\"FLOAT\",\"name\":\"X\",\"priceCents\":12.5,\"durationMinutes\":30}",         // never a decimal (RN-03)
-                "{\"code\":\"STR\",\"name\":\"X\",\"priceCents\":\"150\",\"durationMinutes\":30}",        // not a string
-                "{\"code\":\"SHORT\",\"name\":\"X\",\"priceCents\":100,\"durationMinutes\":2}",           // duration below 5
-                "{\"code\":\"LONG\",\"name\":\"X\",\"priceCents\":100,\"durationMinutes\":500}",          // duration above 480
-                "{\"code\":\"CUR\",\"name\":\"X\",\"priceCents\":100,\"currency\":\"peso\",\"durationMinutes\":30}",
-                "{\"code\":\"NONAME\",\"priceCents\":100,\"durationMinutes\":30}",
-                "{\"code\":\"EXTRA\",\"name\":\"X\",\"priceCents\":100,\"durationMinutes\":30,\"isAdmin\":true}"
+                "{\"code\":\"lower\",\"name\":\"X\",\"price\":100,\"durationMinutes\":30}",         // code must be upper case
+                "{\"code\":\"NEG\",\"name\":\"X\",\"price\":-1,\"durationMinutes\":30}",             // negative price
+                "{\"code\":\"NEG\",\"name\":\"X\",\"price\":100001,\"durationMinutes\":30}",             // above the maximum price
+                "{\"code\":\"FLOAT\",\"name\":\"X\",\"price\":12.5,\"durationMinutes\":30}",         // never a decimal (RN-03)
+                "{\"code\":\"STR\",\"name\":\"X\",\"price\":\"150\",\"durationMinutes\":30}",        // not a string
+                "{\"code\":\"SHORT\",\"name\":\"X\",\"price\":100,\"durationMinutes\":2}",           // duration below 5
+                "{\"code\":\"LONG\",\"name\":\"X\",\"price\":100,\"durationMinutes\":500}",          // duration above 480
+                "{\"code\":\"CUR\",\"name\":\"X\",\"price\":100,\"currency\":\"peso\",\"durationMinutes\":30}",
+                "{\"code\":\"NONAME\",\"price\":100,\"durationMinutes\":30}",
+                "{\"code\":\"EXTRA\",\"name\":\"X\",\"price\":100,\"durationMinutes\":30,\"isAdmin\":true}"
         };
         for (String body : bad) {
             mvc.perform(json(post("/admin/services").header("Authorization", auth), body)).andExpect(status().isBadRequest());
@@ -132,13 +133,13 @@ class CatalogApiTest extends ApiTestSupport {
     @Test
     void updatesPriceAndDurationButNeverTheCode() throws Exception {
         Long id = idOf("HAIRCUT");
-        mvc.perform(json(patch("/admin/services/" + id).header("Authorization", admin), "{\"priceCents\":17500,\"durationMinutes\":35,\"name\":\"Corte clásico\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.priceCents").value(17500))
+        mvc.perform(json(patch("/admin/services/" + id).header("Authorization", admin), "{\"price\":17500,\"durationMinutes\":35,\"name\":\"Corte clásico\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.price").value(17500))
                 .andExpect(jsonPath("$.durationMinutes").value(35)).andExpect(jsonPath("$.code").value("HAIRCUT"));
         mvc.perform(json(patch("/admin/services/" + id).header("Authorization", admin), "{\"code\":\"OTHER\"}")).andExpect(status().isBadRequest());
         mvc.perform(json(patch("/admin/services/" + id).header("Authorization", admin), "{}")).andExpect(status().isBadRequest());
-        mvc.perform(json(patch("/admin/services/999999").header("Authorization", admin), "{\"priceCents\":1}")).andExpect(status().isNotFound());
-        assertThat(catalogService.listForCustomers().getFirst().priceCents()).isEqualTo(17_500);
+        mvc.perform(json(patch("/admin/services/999999").header("Authorization", admin), "{\"price\":1}")).andExpect(status().isNotFound());
+        assertThat(catalogService.listForCustomers().getFirst().price()).isEqualTo(17_500);
     }
 
     @Test
@@ -153,16 +154,16 @@ class CatalogApiTest extends ApiTestSupport {
         booked.setStatus(AppointmentStatus.CONFIRMED);
         booked.setStartsAt(Instant.parse("2031-03-04T16:00:00Z"));
         booked.setEndsAt(Instant.parse("2031-03-04T16:30:00Z"));
-        booked.setPriceCentsSnapshot(haircut.getPriceCents());
+        booked.setPriceSnapshot(haircut.getPrice());
         booked.setDurationMinutesSnapshot(haircut.getDurationMinutes());
         booked.setCustomerNameSnapshot("Ana");
         booked = appointmentRepository.saveAndFlush(booked);
 
-        mvc.perform(json(patch("/admin/services/" + haircut.getId()).header("Authorization", admin), "{\"priceCents\":99000,\"durationMinutes\":60}"))
+        mvc.perform(json(patch("/admin/services/" + haircut.getId()).header("Authorization", admin), "{\"price\":99000,\"durationMinutes\":60}"))
                 .andExpect(status().isOk());
 
         AppointmentEntity after = appointmentRepository.findById(booked.getId()).orElseThrow();
-        assertThat(after.getPriceCentsSnapshot()).isEqualTo(15_000);       // RN-04: what was agreed
+        assertThat(after.getPriceSnapshot()).isEqualTo(150);       // RN-04: what was agreed
         assertThat(after.getDurationMinutesSnapshot()).isEqualTo((short) 30);
     }
 

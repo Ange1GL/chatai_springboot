@@ -76,8 +76,8 @@ public class AppointmentEntity {
     private Instant expiresAt;
 
     /** RN-04: what was agreed, not today's price. */
-    @Column(name = "price_cents_snapshot", nullable = false)
-    private int priceCentsSnapshot;
+    @Column(name = "price_snapshot", nullable = false)
+    private int priceSnapshot;
 
     @Column(name = "currency_snapshot", nullable = false)
     private String currencySnapshot = "MXN";

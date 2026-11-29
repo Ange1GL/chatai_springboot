@@ -87,7 +87,7 @@ public final class AssistantTools {
         }
         List<CatalogLine> lines = new ArrayList<>();
         for (CatalogItemResponse item : catalog.listForCustomers()) {
-            String price = Formats.formatPrice(item.priceCents(), item.currency());
+            String price = Formats.formatPrice(item.price(), item.currency());
             lines.add(new CatalogLine(item.code(), item.name(), price));
             outputs.add(price);
         }

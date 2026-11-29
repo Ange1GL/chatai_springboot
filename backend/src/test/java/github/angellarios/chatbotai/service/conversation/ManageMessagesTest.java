@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** The words and messages of "mis citas" (RN-35, RN-36). */
 class ManageMessagesTest {
 
-    static final Messages.AppointmentSummary SUMMARY = new Messages.AppointmentSummary("Corte de cabello", 15_000, "MXN", LocalDate.parse("2026-12-01"), 990, "Ana López");
+    static final Messages.AppointmentSummary SUMMARY = new Messages.AppointmentSummary("Corte de cabello", 150, "MXN", LocalDate.parse("2026-12-01"), 990, "Ana López");
 
     @ParameterizedTest
     @ValueSource(strings = {"reprogramar", "quiero reprogramarla", "moverla a otro día", "cambiarla", "otra fecha", "reagendar"})
@@ -51,7 +51,7 @@ class ManageMessagesTest {
         BotReply actions = Messages.appointmentActions(SUMMARY, true, 2);
         MessagesTest.assertWithinLimits(actions);
         assertThat(actions.buttons()).extracting(ReplyButton::id).containsExactly(Messages.Ids.MANAGE_RESCHEDULE, Messages.Ids.MANAGE_CANCEL, Messages.Ids.MANAGE_BACK);
-        assertThat(actions.body()).contains("Corte de cabello", "$150.00", "4:30 pm").doesNotContainPattern("\\d+ ?min");
+        assertThat(actions.body()).contains("Corte de cabello", "$150", "4:30 pm").doesNotContainPattern("\\d+ ?min");
     }
 
     @Test

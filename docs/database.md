@@ -86,7 +86,7 @@ erDiagram
         uuid id PK
         text code UK "HAIRCUT BEARD COMBO"
         text name
-        int price_cents
+        int price
         text currency "MXN"
         smallint duration_minutes "internal only"
         bool is_active
@@ -131,7 +131,7 @@ erDiagram
         timestamptz starts_at
         timestamptz ends_at
         timestamptz expires_at "while HELD"
-        int price_cents_snapshot
+        int price_snapshot
         smallint duration_minutes_snapshot
         text customer_name_snapshot
         uuid replaces_appointment_id FK "set when this is a new time for another appointment"
@@ -161,7 +161,7 @@ erDiagram
 - **Single shop:** `shop_settings` is a singleton (`id = 1` with a check constraint), so a second row is rejected.
 - **Login (RN-46..55):** `users.role` is the `ADMIN`/`SUPERADMIN` enum; `email` is unique and must be lowercase (check constraint); users are disabled with `is_active`, never deleted. Refresh tokens store only a hash and share a `family_id` so reuse can revoke the whole login. Rules that need app logic (last superadmin cannot be disabled, lockout) live in the service layer.
 - **Idempotency (RN-25):** `wa_message_id` is the primary key of `processed_messages`.
-- **Money (RN-03/04):** integer cents plus currency; appointments store price and duration snapshots.
+- **Money (RN-03/04):** whole units (no cents) plus currency; appointments store price and duration snapshots.
 - **Blacklist (RN-38..45):** a partial unique index allows one active block per number (`removed_at IS NULL`); history stays and every add/remove goes to `blacklist_audit_log`.
 - **Data checks:** `ends_at > starts_at`, buffer 0-10 min, weekday 0-6, break inside opening hours, `HELD` requires `expires_at`.
 

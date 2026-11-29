@@ -12,13 +12,12 @@ class FormatsTest {
     static final ZoneId MX = ZoneId.of("America/Mexico_City");
 
     @Test
-    void formatsPricesFromIntegerCents() {
-        assertThat(Formats.formatPrice(15_000, "MXN")).isEqualTo("$150.00");
-        assertThat(Formats.formatPrice(1_234_567, "MXN")).isEqualTo("$12,345.67");
-        assertThat(Formats.formatPrice(5, "MXN")).isEqualTo("$0.05");
-        assertThat(Formats.formatPrice(15_000, "USD")).isEqualTo("USD 150.00");
-        assertThat(Formats.formatPrice(0, "MXN")).isEqualTo("$0.00");
-        assertThat(Formats.formatPrice(10_000_000, "MXN")).isEqualTo("$100,000.00");
+    void formatsPricesAsWholeUnits() {
+        assertThat(Formats.formatPrice(150, "MXN")).isEqualTo("$150");
+        assertThat(Formats.formatPrice(12_345, "MXN")).isEqualTo("$12,345");
+        assertThat(Formats.formatPrice(150, "USD")).isEqualTo("USD 150");
+        assertThat(Formats.formatPrice(0, "MXN")).isEqualTo("$0");
+        assertThat(Formats.formatPrice(100_000, "MXN")).isEqualTo("$100,000");
     }
 
     @Test

@@ -33,9 +33,9 @@ public class ShopSeeder {
     @Transactional
     public Result seed(String shopName) {
         boolean settingsCreated = settings.insertIfMissing(shopName) > 0;
-        int servicesCreated = services.insertIfMissing("HAIRCUT", "Corte de cabello", 15_000, (short) 30)
-                + services.insertIfMissing("BEARD", "Arreglo de barba", 10_000, (short) 20)
-                + services.insertIfMissing("COMBO", "Corte + barba", 22_000, (short) 45);
+        int servicesCreated = services.insertIfMissing("HAIRCUT", "Corte de cabello", 150, (short) 30)
+                + services.insertIfMissing("BEARD", "Arreglo de barba", 100, (short) 20)
+                + services.insertIfMissing("COMBO", "Corte + barba", 220, (short) 45);
         int hoursCreated = 0;
         for (short weekday = 1; weekday <= 6; weekday++) { // 0 = Sunday stays closed
             hoursCreated += hours.insertIfMissing(weekday, LocalTime.of(10, 0), LocalTime.of(20, 0));

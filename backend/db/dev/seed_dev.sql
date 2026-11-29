@@ -56,14 +56,14 @@ on conflict (shop_settings_id) do update set
     cancellation_min_hours = excluded.cancellation_min_hours,   -- cancelar o mover hasta 2 h antes
     updated_at = now();
 
--- 2) CATÁLOGO (precio en centavos; la duración nunca se muestra al cliente)
-insert into service (code, name, price_cents, currency, duration_minutes, is_active) values
-    ('HAIRCUT', 'Corte de cabello',    15000, 'MXN', 30, true),
-    ('BEARD',   'Arreglo de barba',    10000, 'MXN', 20, true),
-    ('COMBO',   'Corte + barba',       22000, 'MXN', 45, true),
-    ('TINTE',   'Tinte (desactivado)', 50000, 'MXN', 60, false)   -- inactivo: NO debe salir en el menú
+-- 2) CATÁLOGO (precio en pesos enteros; la duración nunca se muestra al cliente)
+insert into service (code, name, price, currency, duration_minutes, is_active) values
+    ('HAIRCUT', 'Corte de cabello',    150, 'MXN', 30, true),
+    ('BEARD',   'Arreglo de barba',    100, 'MXN', 20, true),
+    ('COMBO',   'Corte + barba',       220, 'MXN', 45, true),
+    ('TINTE',   'Tinte (desactivado)', 500, 'MXN', 60, false)   -- inactivo: NO debe salir en el menú
 on conflict (code) do update set
-    name = excluded.name, price_cents = excluded.price_cents, currency = excluded.currency,
+    name = excluded.name, price = excluded.price, currency = excluded.currency,
     duration_minutes = excluded.duration_minutes, is_active = excluded.is_active;
 
 -- 3) HORARIO (0 = domingo ... 6 = sábado; día sin fila = cerrado)
@@ -99,8 +99,8 @@ select (((now() at time zone 'America/Mexico_City')::date + 3) + time '16:00') a
 
 -- 6) EMPALMES (OVERLAP) — cliente ficticio 520000000001 ocupa dia1: 10:00, 10:30, 11:00, 11:30 y 16:00 (cortes de 30 min)
 insert into customer (wa_number, name) values ('520000000001', 'PRUEBA Ocupado') returning customer_id as ocupado \gset
-insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_cents_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
-select :ocupado, s.service_id, 'CONFIRMED', t.inicio, t.inicio + make_interval(mins => s.duration_minutes), s.price_cents, s.currency, s.duration_minutes, 'PRUEBA Ocupado', now()
+insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
+select :ocupado, s.service_id, 'CONFIRMED', t.inicio, t.inicio + make_interval(mins => s.duration_minutes), s.price, s.currency, s.duration_minutes, 'PRUEBA Ocupado', now()
 from service s,
      (select ((:'dia1'::date + h) at time zone 'America/Mexico_City') as inicio
       from unnest(array[time '10:00', time '10:30', time '11:00', time '11:30', time '16:00']) as h) t
@@ -108,8 +108,8 @@ where s.code = 'HAIRCUT';
 
 -- 7) DÍA LLENO — cliente ficticio 520000000002 ocupa dia2 completo (10:00 a 20:00, 20 cortes seguidos, sin respetar la comida a propósito)
 insert into customer (wa_number, name) values ('520000000002', 'PRUEBA Dia Lleno') returning customer_id as lleno \gset
-insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_cents_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
-select :lleno, s.service_id, 'CONFIRMED', t.inicio, t.inicio + make_interval(mins => s.duration_minutes), s.price_cents, s.currency, s.duration_minutes, 'PRUEBA Dia Lleno', now()
+insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
+select :lleno, s.service_id, 'CONFIRMED', t.inicio, t.inicio + make_interval(mins => s.duration_minutes), s.price, s.currency, s.duration_minutes, 'PRUEBA Dia Lleno', now()
 from service s,
      (select ((:'dia2'::date + time '10:00') + (n * interval '30 minutes')) at time zone 'America/Mexico_City' as inicio
       from generate_series(0, 19) as n) t
@@ -123,31 +123,31 @@ where s.code = 'HAIRCUT';
     insert into customer (wa_number, name) values (:'mi_numero', 'Cliente de Prueba') returning customer_id as yo \gset
     -- una_cita y dos_citas: cita confirmada en dia1 a las 17:00 (+ una pasada completada que no sale en "Mis citas")
     \if :e_una
-      insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_cents_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
+      insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
       select :yo, s.service_id, 'CONFIRMED', ((:'dia1'::date + time '17:00') at time zone 'America/Mexico_City'),
              ((:'dia1'::date + time '17:00') at time zone 'America/Mexico_City') + make_interval(mins => s.duration_minutes),
-             s.price_cents, s.currency, s.duration_minutes, 'Cliente de Prueba', now()
+             s.price, s.currency, s.duration_minutes, 'Cliente de Prueba', now()
       from service s where s.code = 'HAIRCUT';
-      insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_cents_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
+      insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
       select :yo, s.service_id, 'COMPLETED', ((:'ayer'::date + time '11:00') at time zone 'America/Mexico_City'),
              ((:'ayer'::date + time '11:00') at time zone 'America/Mexico_City') + make_interval(mins => s.duration_minutes),
-             s.price_cents, s.currency, s.duration_minutes, 'Cliente de Prueba', now() - interval '2 days'
+             s.price, s.currency, s.duration_minutes, 'Cliente de Prueba', now() - interval '2 days'
       from service s where s.code = 'BEARD';
     \endif
     \if :e_dos
-      insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_cents_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
+      insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
       select :yo, s.service_id, 'CONFIRMED', t.inicio, t.inicio + make_interval(mins => s.duration_minutes),
-             s.price_cents, s.currency, s.duration_minutes, 'Cliente de Prueba', now()
+             s.price, s.currency, s.duration_minutes, 'Cliente de Prueba', now()
       from service s, unnest(array[((:'dia1'::date + time '17:00') at time zone 'America/Mexico_City'),
                                    ((:'dia1'::date + time '18:00') at time zone 'America/Mexico_City')]) as t(inicio)
       where s.code = 'HAIRCUT';
     \endif
     -- cita_proxima: empieza dentro de 30 a 90 min => ya no se puede cancelar ni mover (menos de 2 h)
     \if :e_proxima
-      insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_cents_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
+      insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_snapshot, currency_snapshot, duration_minutes_snapshot, customer_name_snapshot, confirmed_at)
       select :yo, s.service_id, 'CONFIRMED', date_trunc('hour', now()) + interval '90 minutes',
              date_trunc('hour', now()) + interval '90 minutes' + make_interval(mins => s.duration_minutes),
-             s.price_cents, s.currency, s.duration_minutes, 'Cliente de Prueba', now()
+             s.price, s.currency, s.duration_minutes, 'Cliente de Prueba', now()
       from service s where s.code = 'HAIRCUT';
     \endif
   \endif
@@ -156,7 +156,7 @@ where s.code = 'HAIRCUT';
 -- RESUMEN
 \echo
 \echo '=== Listo ===  dia1 (mañana hábil):' :dia1 '  dia2 (el siguiente):' :dia2
-select s.code as servicio, (s.price_cents / 100.0)::numeric(10, 2) as precio_mxn, s.is_active as activo from service s order by s.service_id;
+select s.code as servicio, s.price as precio_mxn, s.is_active as activo from service s order by s.service_id;
 select c.name as cliente, s.name as servicio, a.status as estado,
        to_char(a.starts_at at time zone 'America/Mexico_City', 'YYYY-MM-DD HH24:MI') as empieza_hora_local
 from appointment a join customer c using (customer_id) join service s using (service_id)

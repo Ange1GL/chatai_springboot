@@ -669,12 +669,12 @@ public class ConversationService implements IncomingMessageHandler {
     private Messages.AppointmentSummary summaryOf(AppointmentEntity appointment, ServiceEntity service, Ctx ctx) {
         Formats.LocalParts when = Formats.localParts(appointment.getStartsAt(), ctx.zone());
         // the snapshot taken when the slot was held (RN-04), not today's catalog price
-        return new Messages.AppointmentSummary(service.getName(), appointment.getPriceCentsSnapshot(), appointment.getCurrencySnapshot(),
+        return new Messages.AppointmentSummary(service.getName(), appointment.getPriceSnapshot(), appointment.getCurrencySnapshot(),
                 when.date(), when.minutes(), appointment.getCustomerNameSnapshot());
     }
 
     private static CatalogItemResponse asCatalogItem(ServiceEntity service) {
-        return new CatalogItemResponse(service.getCode(), service.getName(), service.getPriceCents(), service.getCurrency());
+        return new CatalogItemResponse(service.getCode(), service.getName(), service.getPrice(), service.getCurrency());
     }
 
     private static int minutesOf(Slot slot) {

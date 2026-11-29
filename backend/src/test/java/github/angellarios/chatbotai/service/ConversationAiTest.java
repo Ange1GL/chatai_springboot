@@ -154,13 +154,13 @@ class ConversationAiTest extends ApiTestSupport {
         reachDayStep();
         script(tools -> {
             tools.getCatalog();
-            return "El corte de cabello cuesta $150.00. ¿Qué día te acomoda?";
+            return "El corte de cabello cuesta $150. ¿Qué día te acomoda?";
         });
 
         Sent reply = say("oye y cuanto sale lo del pelo normal?? ahorita no se bien");
 
         assertThat(reply.kind()).isEqualTo("LIST");
-        assertThat(reply.body()).startsWith("El corte de cabello cuesta $150.00.");
+        assertThat(reply.body()).startsWith("El corte de cabello cuesta $150.");
         assertThat(reply.ids()).anyMatch(id -> id.startsWith(Messages.Ids.DAY_PREFIX));   // still choosing a day
         assertThat(appointmentStatuses()).isEmpty();
         // the answer was not a miss: the next unreadable message still gets the one-line reminder, not the fixed menu

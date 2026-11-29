@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** The output guard: what the model may say, and the many ways it is not allowed to lie. */
 class AssistantGuardTest {
 
-    static final List<String> TOOLS = List.of("$150.00", "$80.00", "10:00 am", "4:30 pm");
+    static final List<String> TOOLS = List.of("$150", "$80", "10:00 am", "4:30 pm");
 
     private static boolean passes(String text) {
         return AssistantGuard.clean(text, TOOLS, 400).isPresent();
@@ -18,7 +18,7 @@ class AssistantGuardTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "El corte cuesta $150.00 y la barba $80.00.",
+            "El corte cuesta $150 y la barba $80.",
             "El corte cuesta $150 pesos.",
             "Tengo libre a las 10:00 am o a las 4:30 pm. ¿Cuál prefieres?",
             "Tengo libre a las 10 am y a las 4:30 de la tarde, ¿cuál?",
@@ -91,7 +91,7 @@ class AssistantGuardTest {
 
     @Test
     void withNothingReturnedByToolsNoPriceOrTimeIsAllowedAtAll() {
-        assertThat(AssistantGuard.clean("Cuesta $150.00", List.of(), 400)).isEmpty();
+        assertThat(AssistantGuard.clean("Cuesta $150", List.of(), 400)).isEmpty();
         assertThat(AssistantGuard.clean("A las 10:00 am", List.of(), 400)).isEmpty();
         assertThat(AssistantGuard.clean("¿Qué día te acomoda?", List.of(), 400)).isPresent();
     }

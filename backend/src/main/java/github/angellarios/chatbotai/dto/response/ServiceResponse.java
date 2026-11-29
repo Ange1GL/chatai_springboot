@@ -7,7 +7,7 @@ public record ServiceResponse(
         Long id,
         String code,
         String name,
-        int priceCents,
+        int price,
         String currency,
         int durationMinutes,
         boolean active,

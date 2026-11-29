@@ -33,9 +33,9 @@ class InterpreterTest {
     // ---------------------------------------------------------------- services
 
     static final List<CatalogItemResponse> SERVICES = List.of(
-            new CatalogItemResponse("HAIRCUT", "Corte de cabello", 15_000, "MXN"),
-            new CatalogItemResponse("BEARD", "Arreglo de barba", 10_000, "MXN"),
-            new CatalogItemResponse("COMBO", "Corte + barba", 22_000, "MXN"));
+            new CatalogItemResponse("HAIRCUT", "Corte de cabello", 150, "MXN"),
+            new CatalogItemResponse("BEARD", "Arreglo de barba", 100, "MXN"),
+            new CatalogItemResponse("COMBO", "Corte + barba", 220, "MXN"));
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {

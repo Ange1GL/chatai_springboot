@@ -11,7 +11,7 @@ public class ServiceMapper {
 
     /** The customer-facing view: name and price only (RN-01). */
     public CatalogItemResponse toCatalogItem(ServiceEntity service) {
-        return new CatalogItemResponse(service.getCode(), service.getName(), service.getPriceCents(), service.getCurrency());
+        return new CatalogItemResponse(service.getCode(), service.getName(), service.getPrice(), service.getCurrency());
     }
 
     public ServiceResponse toResponse(ServiceEntity service) {
@@ -19,7 +19,7 @@ public class ServiceMapper {
                 service.getId(),
                 service.getCode(),
                 service.getName(),
-                service.getPriceCents(),
+                service.getPrice(),
                 service.getCurrency(),
                 service.getDurationMinutes(),
                 service.isActive(),
@@ -30,7 +30,7 @@ public class ServiceMapper {
         ServiceEntity service = new ServiceEntity();
         service.setCode(request.code());
         service.setName(request.name().trim());
-        service.setPriceCents(request.priceCents());
+        service.setPrice(request.price());
         service.setCurrency(request.currency() == null ? "MXN" : request.currency());
         service.setDurationMinutes(request.durationMinutes().shortValue());
         return service;

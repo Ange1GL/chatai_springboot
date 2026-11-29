@@ -28,7 +28,7 @@ Conventions: **MUST / MUST NOT** are hard requirements. Values marked `config` a
 
 - **RN-01** MUST show the customer only **name and price**. MUST NOT ever show duration (not in messages, tool results sent to the model, or logs shown to users). Duration is internal, for availability only.
 - **RN-02** Price and duration live in the DB, managed by the admin (a logged-in user, RN-51). Until the phase 2 admin panel exists, load via seed or migration.
-- **RN-03** Store price as **integer cents** with an explicit currency (default `MXN`). MUST NOT use float.
+- **RN-03** Store price as a **whole number of currency units** (200 means 200 pesos) with an explicit currency (default `MXN`). No cents, no decimals, MUST NOT use float.
 - **RN-04** On booking, store a **snapshot** of price and duration on the appointment. Later catalog changes MUST NOT alter existing appointments.
 - **RN-05** `COMBO` is **one appointment, one continuous block**, with its own duration (not necessarily the sum). Disable a service with `is_active = false`; never delete.
 
@@ -237,6 +237,6 @@ Auth and user endpoints:
 - **Idempotency:** the same webhook sent twice is processed once (RN-25).
 - **Blacklist:** blocked number never reaches the AI, gets the fixed message at most once per hour, and cannot hold or confirm mid-conversation (RN-41, RN-43, RN-44).
 - **AI tools:** reject invalid input; never accept a phone number from the model; never return duration to the model or customer (RN-01, RN-28, RN-29).
-- **Money:** prices are integer cents; appointment snapshot survives a later price change (RN-03, RN-04).
+- **Money:** prices are whole units (V10 converted the old cents); appointment snapshot survives a later price change (RN-03, RN-04).
 - **Conversation evals:** fixed sample dialogs (greeting, service change, taken slot, off-topic, prompt injection) to catch regressions when prompts or models change.
 - **Query count:** availability and booking flows use a bounded number of queries (no N+1).

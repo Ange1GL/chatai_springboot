@@ -108,7 +108,7 @@ class AdminApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.days[0].appointments.length()").value(1))
                 .andExpect(jsonPath("$.days[0].appointments[0].id").value(id))
                 .andExpect(jsonPath("$.days[0].appointments[0].serviceName").value("Corte de cabello"))
-                .andExpect(jsonPath("$.days[0].appointments[0].priceCents").value(15000))
+                .andExpect(jsonPath("$.days[0].appointments[0].price").value(150))
                 .andExpect(jsonPath("$.days[0].appointments[0].durationMinutes").isNumber())
                 .andExpect(jsonPath("$.days[0].appointments[0].customerName").value("Ana López"))
                 .andExpect(jsonPath("$.days[0].appointments[0].customerPhone").value("5215512345678"))

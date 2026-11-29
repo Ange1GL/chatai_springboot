@@ -27,7 +27,7 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true   # reject unknown fields in request bodies
-      accept-float-as-int: false         # 12.5 is never a valid price in cents (RN-03), it must not become 12
+      accept-float-as-int: false         # 12.5 is never a valid price (RN-03), it must not become 12
     mapper:
       allow-coercion-of-scalars: false   # "15" is not a number
   flyway:

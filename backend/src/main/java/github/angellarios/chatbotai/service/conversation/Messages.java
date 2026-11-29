@@ -85,7 +85,7 @@ public final class Messages {
     /** RN-35: with {@code hasAppointments} the last row is "Mis citas" (it replaces a service row if the list is full). */
     public static BotReply catalogMenu(String intro, List<CatalogItemResponse> items, boolean hasAppointments) {
         List<ListRow> rows = new ArrayList<>(items.stream().limit(hasAppointments ? 9 : 10)
-                .map(item -> new ListRow(Ids.service(item.code()), fit(item.name(), 24), fit(formatPrice(item.priceCents(), item.currency()), 72)))
+                .map(item -> new ListRow(Ids.service(item.code()), fit(item.name(), 24), fit(formatPrice(item.price(), item.currency()), 72)))
                 .toList());
         if (hasAppointments) {
             rows.add(new ListRow(Ids.MY_APPOINTMENTS, "Mis citas"));
@@ -130,7 +130,7 @@ public final class Messages {
     }
 
     public static BotReply dayMenu(CatalogItemResponse service, List<LocalDate> days, LocalDate today) {
-        String price = formatPrice(service.priceCents(), service.currency());
+        String price = formatPrice(service.price(), service.currency());
         List<ListRow> rows = new ArrayList<>(days.stream().limit(MAX_OFFERED_DAYS).map(d -> new ListRow(Ids.day(d), fit(formatDayShort(d, today), 24))).toList());
         rows.add(new ListRow(Ids.RESTART, "Cambiar servicio"));
         return BotReply.list(service.name() + " (" + price + "). ¿Qué día te gustaría venir?\nTambién puedes escribirlo, por ejemplo \"mañana\" o \"15 de diciembre\".", "Ver días", rows);
@@ -147,14 +147,14 @@ public final class Messages {
     }
 
     /** What the customer sees about one appointment: the snapshot taken when it was held (RN-04), never today's catalog. */
-    public record AppointmentSummary(String serviceName, int priceCents, String currency, LocalDate date, int minutes, String customerName) {
+    public record AppointmentSummary(String serviceName, int price, String currency, LocalDate date, int minutes, String customerName) {
     }
 
     private static String details(AppointmentSummary s) {
         return String.join("\n",
                 "✂️ " + s.serviceName(),
                 "📅 " + formatDayLong(s.date()) + ", " + formatTime12(s.minutes()),
-                "💵 " + formatPrice(s.priceCents(), s.currency()),
+                "💵 " + formatPrice(s.price(), s.currency()),
                 "👤 " + s.customerName());
     }
 

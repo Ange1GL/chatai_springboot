@@ -17,7 +17,7 @@ public class AppointmentMapper {
                 a.getExpiresAt(),
                 a.getService().getCode(),
                 a.getService().getName(),
-                a.getPriceCentsSnapshot(),          // as agreed when it was held (RN-04), not today's catalog
+                a.getPriceSnapshot(),          // as agreed when it was held (RN-04), not today's catalog
                 a.getCurrencySnapshot(),
                 a.getDurationMinutesSnapshot(),
                 a.getCustomerId(),

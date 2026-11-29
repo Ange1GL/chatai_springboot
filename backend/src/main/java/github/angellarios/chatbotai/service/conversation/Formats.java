@@ -1,8 +1,5 @@
 package github.angellarios.chatbotai.service.conversation;
 
-import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -22,10 +19,9 @@ public final class Formats {
     public record LocalParts(LocalDate date, int minutes) {
     }
 
-    /** {@code $150.00} for MXN, {@code USD 150.00} otherwise. Prices are integer cents (RN-03): no floating point. */
-    public static String formatPrice(int cents, String currency) {
-        DecimalFormat format = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
-        String amount = format.format(BigDecimal.valueOf(cents, 2));
+    /** {@code $150} for MXN, {@code USD 150} otherwise. Prices are whole currency units (RN-03): no decimals, no cents. */
+    public static String formatPrice(int price, String currency) {
+        String amount = String.format(Locale.US, "%,d", price);
         return "MXN".equals(currency) ? "$" + amount : currency + " " + amount;
     }
 

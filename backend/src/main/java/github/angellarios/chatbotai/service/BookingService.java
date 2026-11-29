@@ -117,7 +117,7 @@ public class BookingService {
         hold.setEndsAt(ok.slot().endsAt());
         hold.setExpiresAt(now.plus(Duration.ofMinutes(settings.holdMinutes())));
         // RN-04: snapshot, so later catalog changes never alter this appointment
-        hold.setPriceCentsSnapshot(ok.service().getPriceCents());
+        hold.setPriceSnapshot(ok.service().getPrice());
         hold.setCurrencySnapshot(ok.service().getCurrency());
         hold.setDurationMinutesSnapshot(ok.service().getDurationMinutes());
         hold.setCustomerNameSnapshot(name);

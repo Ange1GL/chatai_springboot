@@ -207,11 +207,11 @@ public class ConversationFlowTest extends ApiTestSupport {
         assertThat(menu.kind()).isEqualTo("LIST");
         assertThat(menu.body()).contains("¡Hola Ana!", "Barbería");                       // RN-06: greeted by name
         assertThat(menu.rowIds()).containsExactly("svc:HAIRCUT", "svc:BEARD", "svc:COMBO");
-        assertThat(menu.rows().getFirst().description()).isEqualTo("$150.00");              // RN-01: name and price
+        assertThat(menu.rows().getFirst().description()).isEqualTo("$150");              // RN-01: name and price
         assertThat(state().getStep()).isEqualTo(ConversationStep.SELECTING_SERVICE);
 
         Sent days = tap("svc:HAIRCUT");
-        assertThat(days.body()).contains("Corte de cabello ($150.00)", "¿Qué día");
+        assertThat(days.body()).contains("Corte de cabello ($150)", "¿Qué día");
         assertThat(days.rowIds()).hasSize(9).startsWith("day:2026-11-27", "day:2026-11-28", "day:2026-11-30", "day:" + TUESDAY).endsWith("menu:restart"); // Sunday is closed
         assertThat(days.rowTitles()).startsWith("Hoy", "Mañana", "Lun 30 nov", "Mar 1 dic");
         assertThat(state().getStep()).isEqualTo(ConversationStep.SELECTING_DAY);
@@ -227,7 +227,7 @@ public class ConversationFlowTest extends ApiTestSupport {
 
         Sent summary = tap(TUESDAY_10AM);
         assertThat(summary.kind()).isEqualTo("BUTTONS");
-        assertThat(summary.body()).contains("Corte de cabello", "Martes 1 de diciembre, 10:00 am", "$150.00", "Ana")   // RN-09
+        assertThat(summary.body()).contains("Corte de cabello", "Martes 1 de diciembre, 10:00 am", "$150", "Ana")   // RN-09
                 .contains("El pago es directamente en la barbería");                                                      // RN-10
         assertThat(summary.buttons()).extracting(ReplyButton::title).containsExactly("Confirmar", "Cambiar", "Cancelar");
         assertThat(state().getStep()).isEqualTo(ConversationStep.CONFIRMING);
@@ -239,7 +239,7 @@ public class ConversationFlowTest extends ApiTestSupport {
         assertThat(done.body()).contains("¡Listo, Ana!", "Martes 1 de diciembre, 10:00 am", "pago es en la barbería");
         AppointmentEntity booked = latestAppointment();
         assertThat(booked.getStatus()).isEqualTo(AppointmentStatus.CONFIRMED);
-        assertThat(booked.getPriceCentsSnapshot()).isEqualTo(15_000);
+        assertThat(booked.getPriceSnapshot()).isEqualTo(150);
         assertThat(booked.getCustomerNameSnapshot()).isEqualTo("Ana");
         assertThat(state().getStep()).isEqualTo(ConversationStep.IDLE);
         assertThat(state().getActiveAppointmentId()).isNull();
@@ -259,14 +259,14 @@ public class ConversationFlowTest extends ApiTestSupport {
     void theFirstMessageCanSkipStraightToTheSummary() {
         Sent summary = say("Quiero un corte el martes a las 4 pm");
         assertThat(summary.kind()).isEqualTo("BUTTONS");
-        assertThat(summary.body()).contains("Corte de cabello", "Martes 1 de diciembre, 4:00 pm", "$150.00");
+        assertThat(summary.body()).contains("Corte de cabello", "Martes 1 de diciembre, 4:00 pm", "$150");
         assertThat(state().getStep()).isEqualTo(ConversationStep.CONFIRMING);
     }
 
     @Test
     void aServiceInTheFirstMessageSkipsTheMenu() {
         Sent days = say("quiero una barba");
-        assertThat(days.body()).contains("¡Hola Ana!", "Arreglo de barba ($100.00)");
+        assertThat(days.body()).contains("¡Hola Ana!", "Arreglo de barba ($100)");
         assertThat(state().getStep()).isEqualTo(ConversationStep.SELECTING_DAY);
 
         Sent slots = say("mañana");
@@ -290,7 +290,7 @@ public class ConversationFlowTest extends ApiTestSupport {
         tap("svc:COMBO");
         tap("day:" + TUESDAY);
         Sent summary = tap(TUESDAY_10AM);
-        assertThat(summary.body()).contains("Corte + barba", "$220.00").doesNotContain("45");
+        assertThat(summary.body()).contains("Corte + barba", "$220").doesNotContain("45");
         assertThat(latestAppointment().getEndsAt()).isEqualTo(Instant.parse("2026-12-01T16:45:00Z"));
     }
 
@@ -712,8 +712,8 @@ public class ConversationFlowTest extends ApiTestSupport {
 
         CustomerEntity luis = customer("5215598765432", "Luis");
         for (int i = 0; i < 12; i++) {
-            jdbc.update("insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_cents_snapshot, duration_minutes_snapshot, customer_name_snapshot) "
-                            + "select ?, service_id, 'CANCELLED', ?::timestamptz, ?::timestamptz, 15000, 30, 'Luis' from service where code = 'HAIRCUT'",
+            jdbc.update("insert into appointment (customer_id, service_id, status, starts_at, ends_at, price_snapshot, duration_minutes_snapshot, customer_name_snapshot) "
+                            + "select ?, service_id, 'CANCELLED', ?::timestamptz, ?::timestamptz, 150, 30, 'Luis' from service where code = 'HAIRCUT'",
                     luis.getId(), "2026-12-0" + (1 + i % 5) + "T1" + (i % 6) + ":00:00Z", "2026-12-0" + (1 + i % 5) + "T1" + (i % 6) + ":30:00Z");
         }
         say("menu");

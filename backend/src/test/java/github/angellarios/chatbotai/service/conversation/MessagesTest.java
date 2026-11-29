@@ -37,15 +37,15 @@ public class MessagesTest {
         }
     }
 
-    static final CatalogItemResponse LONG_SERVICE = new CatalogItemResponse("LONG", "Un servicio con un nombre larguísimo que no cabe en una fila", 1_234_567_890, "MXN");
+    static final CatalogItemResponse LONG_SERVICE = new CatalogItemResponse("LONG", "Un servicio con un nombre larguísimo que no cabe en una fila", 12_345_678, "MXN");
 
     @Test
     void theCatalogMenuListsNameAndPriceOnlyAndFitsWhatsApp() {
-        BotReply menu = Messages.catalogMenu("Hola", List.of(new CatalogItemResponse("HAIRCUT", "Corte de cabello", 15_000, "MXN"), LONG_SERVICE));
+        BotReply menu = Messages.catalogMenu("Hola", List.of(new CatalogItemResponse("HAIRCUT", "Corte de cabello", 150, "MXN"), LONG_SERVICE));
         assertWithinLimits(menu);
         assertThat(menu.rows().getFirst().id()).isEqualTo("svc:HAIRCUT");
         assertThat(menu.rows().getFirst().title()).isEqualTo("Corte de cabello");
-        assertThat(menu.rows().getFirst().description()).isEqualTo("$150.00");
+        assertThat(menu.rows().getFirst().description()).isEqualTo("$150");
     }
 
     @Test
@@ -62,7 +62,7 @@ public class MessagesTest {
         assertThat(menu.rows()).hasSize(Messages.MAX_OFFERED_DAYS + 1);
         assertThat(menu.rows().getFirst().title()).isEqualTo("Hoy");
         assertThat(menu.rows().getLast().id()).isEqualTo(Messages.Ids.RESTART);
-        assertThat(menu.body()).contains("$12,345,678.90");
+        assertThat(menu.body()).contains("$12,345,678");
     }
 
     @Test
@@ -80,13 +80,13 @@ public class MessagesTest {
         assertThat(menu.body()).startsWith("Martes 1 de diciembre");
     }
 
-    static final Messages.AppointmentSummary SUMMARY = new Messages.AppointmentSummary("Corte de cabello", 15_000, "MXN", LocalDate.parse("2026-12-01"), 990, "Ana López");
+    static final Messages.AppointmentSummary SUMMARY = new Messages.AppointmentSummary("Corte de cabello", 150, "MXN", LocalDate.parse("2026-12-01"), 990, "Ana López");
 
     @Test
     void theSummaryShowsServicePriceDateTimeAndNameAndSaysPaymentIsAtTheShop() {
         BotReply summary = Messages.confirmationSummary(SUMMARY, 5);
         assertWithinLimits(summary);
-        assertThat(summary.body()).contains("Corte de cabello", "$150.00", "Martes 1 de diciembre", "4:30 pm", "Ana López")        // RN-09
+        assertThat(summary.body()).contains("Corte de cabello", "$150", "Martes 1 de diciembre", "4:30 pm", "Ana López")        // RN-09
                 .contains("pago es directamente en la barbería").contains("5 minutos");                                            // RN-10
         assertThat(summary.buttons()).extracting(ReplyButton::id).containsExactly(Messages.Ids.CONFIRM_YES, Messages.Ids.CONFIRM_CHANGE, Messages.Ids.CONFIRM_CANCEL);
     }
@@ -95,7 +95,7 @@ public class MessagesTest {
     void theConfirmationRepeatsTheDetailsAndTheReminder() {
         BotReply done = Messages.bookingConfirmed(SUMMARY);
         assertWithinLimits(done);
-        assertThat(done.body()).contains("¡Listo, Ana!", "Corte de cabello", "$150.00", "4:30 pm", "pago es en la barbería");
+        assertThat(done.body()).contains("¡Listo, Ana!", "Corte de cabello", "$150", "4:30 pm", "pago es en la barbería");
     }
 
     @Test

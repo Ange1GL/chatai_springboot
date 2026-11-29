@@ -32,9 +32,9 @@ public class ServiceEntity {
     @Column(name = "name", nullable = false)
     private String name;
 
-    /** RN-03: integer cents, never a decimal. */
-    @Column(name = "price_cents", nullable = false)
-    private int priceCents;
+    /** RN-03: whole currency units (200 means 200 pesos), never a decimal. */
+    @Column(name = "price", nullable = false)
+    private int price;
 
     @Column(name = "currency", nullable = false)
     private String currency = "MXN";

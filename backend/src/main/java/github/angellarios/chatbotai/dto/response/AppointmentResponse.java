@@ -14,7 +14,7 @@ public record AppointmentResponse(
         Instant expiresAt,
         String serviceCode,
         String serviceName,
-        int priceCents,
+        int price,
         String currency,
         int durationMinutes,
         Long customerId,

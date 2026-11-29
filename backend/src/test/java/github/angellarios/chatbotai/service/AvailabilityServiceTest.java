@@ -71,7 +71,7 @@ class AvailabilityServiceTest extends ApiTestSupport {
         row.setStartsAt(mx(from));
         row.setEndsAt(mx(to));
         row.setExpiresAt(expiresAt);
-        row.setPriceCentsSnapshot(15_000);
+        row.setPriceSnapshot(150);
         row.setDurationMinutesSnapshot((short) 30);
         row.setCustomerNameSnapshot("Ana");
         return appointments.saveAndFlush(row);

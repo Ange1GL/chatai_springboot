@@ -71,12 +71,12 @@ Tests: login happy/unhappy paths, lockout, refresh rotation and reuse, 401 vs 40
 
 Goal: the data the bot will read exists and the admin can manage it.
 
-- Seed: `shop_settings` row, services (`HAIRCUT`, `BEARD`, `COMBO` with prices in cents, durations), hours Mon-Sat 10:00-20:00.
+- Seed: `shop_settings` row, services (`HAIRCUT`, `BEARD`, `COMBO` with whole-peso prices, durations), hours Mon-Sat 10:00-20:00.
 - Catalog service (cached with short TTL, no Redis) returning **name and price only** to customers; duration stays internal (RN-01).
 - Admin endpoints (`ADMIN`): services (create, edit price/duration, enable/disable, never delete, RN-05), business hours and breaks, time blocks (RN-20), blocked-customer message.
 - Technical settings endpoints (`SUPERADMIN`): grid, lead time, window, buffer, hold minutes, limits (RN-51).
 
-Tests: price integer cents, no duration in customer-facing output, disabled service hidden, role access.
+Tests: price as whole units, no duration in customer-facing output, disabled service hidden, role access.
 
 **Status: done.** Code in `backend/src/modules/{shop,catalog,schedule}` and `backend/src/database/seed/`; 26 tests in `test/shop-setup.e2e-spec.ts` (63 in the whole suite).
 
