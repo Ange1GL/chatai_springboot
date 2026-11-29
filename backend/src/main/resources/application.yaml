@@ -1,0 +1,92 @@
+spring:
+  application:
+    name: chatbotai
+  profiles:
+    default: dev
+  # Local credentials may live in backend_java/.env (never committed). Real environment variables win over it.
+  config:
+    import: optional:file:.env[.properties]
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      # AGENTS.md: statement_timeout and idle_in_transaction_session_timeout on every connection
+      connection-init-sql: "set statement_timeout = 10000; set idle_in_transaction_session_timeout = 15000"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # the schema belongs to Flyway; Hibernate only checks it matches
+    properties:
+      hibernate:
+        default_batch_fetch_size: 16
+        # NOT jdbc.time_zone: it would shift wall-clock LocalTime (opening hours) by the JVM offset.
+        # Instant <-> timestamptz is already stored as UTC without it.
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true   # reject unknown fields in request bodies
+      accept-float-as-int: false         # 12.5 is never a valid price in cents (RN-03), it must not become 12
+    mapper:
+      allow-coercion-of-scalars: false   # "15" is not a number
+  flyway:
+    enabled: true
+  ai:
+    model:
+      chat: deepseek    # the AI provider is DeepSeek's own platform (the same as the bookingai_app reference)
+    deepseek:
+      # Without default on purpose, like the reference: if the key is missing the app does not start.
+      api-key: ${DEEPSEEK_API_KEY}
+      chat:
+        options:
+          model: ${DEEPSEEK_MODEL:deepseek-flash}     # must support tool (function) calling
+          temperature: 0.7
+          # Cap of tokens per model answer: bounds the worst case of each call (the daily budget is app.ai.daily-token-budget).
+          max-tokens: 600
+
+server:
+  port: ${PORT:8082}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+app:
+  ai:
+    # true: free text the rules cannot read goes to DeepSeek. false: the bot answers with its fixed rules only (nothing is sent), the
+    # model is still configured. Limits are optional and read from env-style names.
+    enabled: ${APP_AI_ENABLED:true}
+    model: ${DEEPSEEK_MODEL:deepseek-flash}     # only labels the usage rows (RN-33)
+    timeout: ${APP_AI_TIMEOUT:20s}
+    daily-token-budget: ${APP_AI_DAILY_TOKEN_BUDGET:200000}
+    history-messages: ${APP_AI_HISTORY_MESSAGES:6}
+  queue:
+    # Read from the env-style name APP_QUEUE_MODE (also from backend_java/.env). durable: jobs are stored and retried; inline: run right away (tests).
+    mode: ${APP_QUEUE_MODE:durable}
+
+# WhatsApp Cloud API, the same layout as the bookingai_app reference. Secrets come from environment variables (backend_java/.env in
+# development); nothing is stored in the database. Mapped by WhatsAppProperties (webhook) and WhatsAppCloudProperties (cloud).
+whatsapp:
+  webhook:
+    # Without default on purpose: if one is missing the app does not start.
+    verify-token: ${WHATSAPP_VERIFY_TOKEN}   # the string typed in Meta's panel; used in Meta's GET handshake
+    app-secret: ${WHATSAPP_APP_SECRET}       # Meta > App settings > Basic; signs (HMAC-SHA256) every POST
+  cloud:
+    # Sending replies. Empty by default: without the token and the number the app starts, but replies fail with a clear error.
+    system-user-token: ${SYSTEM_USER_EMPLOYEE_META:}   # permanent token of Meta's system user
+    phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}      # id of the sending number (needed in the send URL)
+    api-version: v26.0
+    base-url: https://graph.facebook.com
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health      # nothing else is public
+  endpoint:
+    health:
+      probes:
+        enabled: true        # /actuator/health/liveness and /actuator/health/readiness
+      show-details: never

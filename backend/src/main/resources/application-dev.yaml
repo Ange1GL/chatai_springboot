@@ -1,0 +1,34 @@
+# Local development: PostgreSQL in Docker (../docker/compose.yaml), reached through the published port.
+# The database is separate from the NestJS one (barbershop) so the two migration histories never mix.
+#
+# The connection comes from DB_URL / DB_USERNAME / DB_PASSWORD (backend_java/.env), the same names production uses, and falls back to the
+# local Docker database when they are not set. Generic names like DB_URL can already exist on a machine and point at some other
+# server, and a dev run would then migrate THAT database: so in this profile DevDatabaseGuard refuses to start unless the host is local
+# (localhost, 127.0.0.1, [::1], host.docker.internal). Set app.dev.allow-remote-database=true only if you really mean it.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5436/barbershop_java}
+    username: ${DB_USERNAME:admin}
+    password: ${DB_PASSWORD:admin}
+
+logging:
+  level:
+    github.angellarios.chatbotai: debug
+
+app:
+  auth:
+    # throwaway key for local development only (never used outside the dev profile)
+    jwt-secret: dev-only-secret-change-me-0123456789abcdef0123456789
+  seed:
+    shop:
+      enabled: true     # creates the starting shop data (example prices) when missing; never overwrites
+  # CSRF OFF by default (the default profile): Postman and curl just log in and use the Bearer token from the body. The cookies are
+  # still set (not Secure, because dev runs on plain HTTP). To try the browser flow WITH CSRF locally, set in backend_java/.env:
+  #   APP_CSRF_ENABLED=true   and   APP_TOKENS_IN_BODY=false
+  # NEVER use this profile outside a developer's machine.
+  web-security:
+    csrf:
+      enabled: ${APP_CSRF_ENABLED:false}
+    tokens-in-body: ${APP_TOKENS_IN_BODY:true}
+    cookie:
+      secure: false

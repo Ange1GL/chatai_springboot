@@ -1,0 +1,9 @@
+# Only what the build needs goes into the build context: no secrets, no IDE files, no build output.
+**
+!.mvn/**
+!mvnw
+!pom.xml
+!src/**
+src/test/**
+.env
+.env.*

@@ -1,0 +1,42 @@
+# Tests run against a real PostgreSQL started by Testcontainers (see TestcontainersConfig).
+# The datasource comes from the container, so nothing is set here.
+spring:
+  flyway:
+    enabled: true
+  ai:
+    deepseek:
+      api-key: test-key-not-real    # builds the model bean without calling DeepSeek (the assistant is off in tests: app.ai.enabled=false)
+
+logging:
+  level:
+    root: warn
+    github.angellarios.chatbotai: info
+    # the constraint tests provoke database errors on purpose
+    org.hibernate.orm.jdbc.error: off
+
+app:
+  ai:
+    enabled: false                  # the tests never call DeepSeek; the ones about the assistant switch it on with a mocked client
+  auth:
+    jwt-secret: test-only-secret-0123456789abcdef0123456789abcdef
+    auth-requests-per-minute: 0     # the per-IP limit is tested on its own
+    login-max-attempts: 5
+  jobs:
+    enabled: false                  # scheduled jobs are called directly in the tests
+  queue:
+    mode: inline                    # jobs run right away; the durable queue has its own tests
+  web-security:
+    csrf:
+      enabled: false          # the existing API tests use Bearer headers; CookieCsrfAuthTest turns CSRF on
+    tokens-in-body: true
+    cookie:
+      secure: false
+
+# WhatsApp, the same layout as application.yaml. The values are the constants in WhatsAppTestSupport.
+whatsapp:
+  webhook:
+    verify-token: test-verify-token-0123456789
+    app-secret: test-app-secret-0123456789
+  cloud:
+    system-user-token: EAAG-test-access-token-0123456789
+    phone-number-id: "1234567890"

@@ -1,0 +1,56 @@
+# Production: everything comes from the environment, nothing has a default, and the app fails to start if
+# something is missing. Migrations run as a separate deploy step with a DDL user (see AGENTS.md).
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  flyway:
+    enabled: false
+  datasource:
+    hikari:
+      connection-timeout: 10000        # ms: fail fast when the pool is exhausted instead of queueing for 30 s
+      leak-detection-threshold: 20000  # ms: log connections held longer than 20 s
+  jpa:
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 25               # group INSERT/UPDATE into batches: fewer round trips
+        order_inserts: true
+        order_updates: true
+  lifecycle:
+    timeout-per-shutdown-phase: 30s    # time to finish in-flight requests when the task is replaced
+
+server:
+  # Behind the load balancer every request would otherwise come from the balancer's address, and the per-IP limit on
+  # /auth/* would be shared by every client. "native" makes Tomcat read X-Forwarded-For, but only when the peer is one of
+  # the internal proxies below (private ranges: the balancer inside the VPC), and it takes the first address that is NOT
+  # an internal proxy, so a client cannot invent its own IP by sending the header. Override the list for another network
+  # with SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES. Never trust "any proxy".
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      remote-ip-header: X-Forwarded-For
+      protocol-header: X-Forwarded-Proto
+      # brackets instead of backslashes, so the same text also works in a .properties file or an environment variable
+      internal-proxies: 10[.][0-9]+[.][0-9]+[.][0-9]+|172[.](1[6-9]|2[0-9]|3[01])[.][0-9]+[.][0-9]+|192[.]168[.][0-9]+[.][0-9]+
+    max-http-request-header-size: 16KB
+  max-http-request-size: 1MB
+
+logging:
+  structured:
+    format:
+      console: ecs        # JSON logs
+
+app:
+  auth:
+    jwt-secret: ${JWT_ACCESS_SECRET}   # at least 32 characters: openssl rand -base64 48
+  web-security:
+    csrf:
+      enabled: true          # always on in production: cookies + X-XSRF-TOKEN header (docs/auth_cookies_csrf_java.md)
+    tokens-in-body: false    # tokens only in HttpOnly cookies, never where JavaScript can read them
+    cookie:
+      secure: true
+      same-site: ${COOKIE_SAME_SITE:Lax}     # Strict if the SPA and the API share a site; None (needs HTTPS) if they do not
+    # exact origins of the web panel, comma separated (no "*"): HOST_CORS=https://panel.example.com
+    cors-allowed-origins: ${HOST_CORS:}
