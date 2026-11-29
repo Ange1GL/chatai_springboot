@@ -23,6 +23,7 @@ import github.angellarios.chatbotai.service.availability.SlotCalculator;
 import github.angellarios.chatbotai.service.conversation.BotReply;
 import github.angellarios.chatbotai.service.conversation.ConversationState;
 import github.angellarios.chatbotai.service.conversation.ConversationStore;
+import github.angellarios.chatbotai.service.conversation.DayPart;
 import github.angellarios.chatbotai.service.conversation.Formats;
 import github.angellarios.chatbotai.service.conversation.Interpreter;
 import github.angellarios.chatbotai.service.conversation.Messages;
@@ -91,15 +92,17 @@ public class ConversationService implements IncomingMessageHandler {
     private record Turn(BotReply reply, ConversationState state) {
     }
 
-    private record SlotOptions(String prefix, Instant nearTo, Integer wantedMinutes) {
-        static final SlotOptions NONE = new SlotOptions(null, null, null);
+    private record SlotOptions(String prefix, Instant nearTo, Integer wantedMinutes, DayPart dayPart) {
+        static final SlotOptions NONE = new SlotOptions(null, null, null, null);
 
-        static SlotOptions wanting(Integer minutes) {
-            return new SlotOptions(null, null, minutes);
+        /** What the text asks for: a clock time ("a las 4") or, failing that, a part of the day ("en la tarde"). */
+        static SlotOptions wanting(String text) {
+            Integer minutes = Interpreter.parseTime(text).orElse(null);
+            return new SlotOptions(null, null, minutes, minutes == null ? Interpreter.parseDayPart(text).orElse(null) : null);
         }
 
         static SlotOptions withPrefix(String prefix, Instant nearTo) {
-            return new SlotOptions(prefix, nearTo, null);
+            return new SlotOptions(prefix, nearTo, null, null);
         }
     }
 
@@ -211,7 +214,7 @@ public class ConversationService implements IncomingMessageHandler {
         if (service.isPresent()) {
             Optional<LocalDate> date = Interpreter.parseDay(text, ctx.today());
             if (date.isPresent()) {
-                return slotsTurn(ctx, service.get(), date.get(), SlotOptions.wanting(Interpreter.parseTime(text).orElse(null)));
+                return slotsTurn(ctx, service.get(), date.get(), SlotOptions.wanting(text));
             }
             return daysTurn(ctx, service.get(), intro);
         }
@@ -258,8 +261,7 @@ public class ConversationService implements IncomingMessageHandler {
                 : text.isEmpty() ? Optional.empty() : Interpreter.parseDay(text, ctx.today());
         if (date.isPresent()) {
             // "el martes a las 4" names the time too
-            Integer wanted = text.isEmpty() ? null : Interpreter.parseTime(text).orElse(null);
-            return slotsTurn(ctx, service.get(), date.get(), SlotOptions.wanting(wanted));
+            return slotsTurn(ctx, service.get(), date.get(), text.isEmpty() ? SlotOptions.NONE : SlotOptions.wanting(text));
         }
         if (!text.isEmpty() && Interpreter.isNo(text)) {
             return goodbye(ctx);
@@ -288,8 +290,10 @@ public class ConversationService implements IncomingMessageHandler {
         if (!text.isEmpty()) {
             Optional<LocalDate> otherDay = Interpreter.parseDay(text, ctx.today());
             Optional<Integer> minutes = Interpreter.parseTime(text, otherDay.isEmpty());
-            if (otherDay.isPresent() || minutes.isPresent()) {
-                return slotsTurn(ctx, service.get(), otherDay.orElse(selectedDate.get()), SlotOptions.wanting(minutes.orElse(null)));
+            Optional<DayPart> part = minutes.isEmpty() ? Interpreter.parseDayPart(text) : Optional.empty();
+            if (otherDay.isPresent() || minutes.isPresent() || part.isPresent()) {
+                return slotsTurn(ctx, service.get(), otherDay.orElse(selectedDate.get()),
+                        new SlotOptions(null, null, minutes.orElse(null), part.orElse(null)));
             }
             if (Interpreter.isNo(text)) {
                 return goodbye(ctx);
@@ -465,13 +469,23 @@ public class ConversationService implements IncomingMessageHandler {
 
     /** Up to 9 free times of a day (a list holds 10 rows: the last is "Otro día"). With a wanted time: that exact slot books, else the nearest ones show, plus others spread over the day. */
     private Turn slotsTurn(Ctx ctx, ServiceEntity service, LocalDate date, SlotOptions options) {
-        List<Slot> slots = availability.getSlots(service.getCode(), date, ctx.now());
-        if (slots.isEmpty()) {
+        List<Slot> daySlots = availability.getSlots(service.getCode(), date, ctx.now());
+        if (daySlots.isEmpty()) {
             Turn days = daysTurn(ctx, service, null);
             return days.reply().kind() == BotReply.Kind.LIST ? new Turn(days.reply().withPrefix(Messages.Texts.NO_SLOTS), days.state()) : days;
         }
 
         String prefix = options.prefix();
+        List<Slot> slots = daySlots;
+        DayPart part = options.dayPart();
+        if (part != null) {
+            List<Slot> inPart = daySlots.stream().filter(s -> part.includes(minutesOf(s))).toList();
+            if (inPart.isEmpty()) {
+                prefix = prefix == null ? Messages.Texts.noSlotsIn(part) : prefix;
+            } else {
+                slots = inPart;
+            }
+        }
         Instant nearTo = options.nearTo();
         if (options.wantedMinutes() != null) {
             int wanted = options.wantedMinutes();

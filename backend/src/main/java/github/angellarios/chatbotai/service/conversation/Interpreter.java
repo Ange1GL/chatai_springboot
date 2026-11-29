@@ -162,6 +162,11 @@ public final class Interpreter {
     private static final Pattern WITH_MINUTES = Pattern.compile("\\b(\\d{1,2})[:.](\\d{2})\\s*(am|pm)?\\b");
     private static final Pattern WITH_MERIDIEM = Pattern.compile("\\b(\\d{1,2})\\s*(am|pm)\\b");
     private static final Pattern AT_HOUR = Pattern.compile("\\ba las (\\d{1,2})(?:\\s+y\\s+(media|cuarto))?\\b");
+    /** "9 de la mañana" and "4 de la tarde / noche": the part of the day written as words becomes am / pm. */
+    private static final Pattern SPOKEN_MORNING = Pattern.compile("\\b(\\d{1,2}(?:[:.]\\d{2})?)\\s*(?:de|en|por) la (?:manana|madrugada)\\b");
+    private static final Pattern SPOKEN_AFTERNOON = Pattern.compile("\\b(\\d{1,2}(?:[:.]\\d{2})?)\\s*(?:de|en|por) la (?:tarde|noche)\\b");
+    private static final Pattern MORNING_WORDS = Pattern.compile("\\b(?:(?:en|por|de|a) la (?:manana|madrugada)|temprano|temprana|tempranito)\\b");
+    private static final Pattern AFTERNOON_WORDS = Pattern.compile("\\b(?:(?:en|por|de|a) la (?:tarde|noche)|tarde|noche|tardecito|al final del dia)\\b");
     private static final Pattern BARE_HOUR = Pattern.compile("^(\\d{1,2})(?:\\s*(?:hrs?|horas?))?$");
 
     public static Optional<Integer> parseTime(String text) {
@@ -175,6 +180,8 @@ public final class Interpreter {
      */
     public static Optional<Integer> parseTime(String text, boolean bare) {
         String n = normalize(text).replaceAll("\\ba\\s*\\.?\\s*m\\.?(?=\\s|$)", "am").replaceAll("\\bp\\s*\\.?\\s*m\\.?(?=\\s|$)", "pm");
+        n = SPOKEN_MORNING.matcher(n).replaceAll("$1 am");
+        n = SPOKEN_AFTERNOON.matcher(n).replaceAll("$1 pm");
 
         Matcher withMinutes = WITH_MINUTES.matcher(n);
         if (withMinutes.find()) {
@@ -195,6 +202,17 @@ public final class Interpreter {
                 return toMinutes(Integer.parseInt(lone.group(1)), 0, null);
             }
         }
+        return Optional.empty();
+    }
+
+    /**
+     * A part of the day named in words, or empty: "en la mañana" and "temprano" are the morning; "en la tarde", "en la
+     * noche" and "más tarde" are the afternoon. Only meaningful when the text has no clock time (see {@link #parseTime}).
+     */
+    public static Optional<DayPart> parseDayPart(String text) {
+        String n = normalize(text);
+        if (MORNING_WORDS.matcher(n).find()) return Optional.of(DayPart.MORNING);
+        if (AFTERNOON_WORDS.matcher(n).find()) return Optional.of(DayPart.AFTERNOON);
         return Optional.empty();
     }
 

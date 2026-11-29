@@ -180,6 +180,10 @@ public final class Messages {
         public static final String RESTART = "Claro, empecemos de nuevo.";
         public static final String CHANGE_SERVICE = "Sin problema.";
         public static final String NO_DAYS = "Por ahora no tengo horarios disponibles. Intenta de nuevo más tarde 🙏";
+        public static String noSlotsIn(DayPart part) {
+            return "Ese día no tengo horarios " + part.label() + ". Estos son los que tengo:";
+        }
+
         public static final String NO_SLOTS = "Ese día no tengo horarios disponibles.";
         public static final String SLOT_TAKEN = "Ese horario ya no está disponible 😕. Estos son los más cercanos:";
         public static final String SLOT_NOT_AVAILABLE = "Ese horario no está disponible. Estos son los que tengo:";

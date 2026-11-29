@@ -61,6 +61,9 @@ Atajos: `quiero un corte mañana a las 4`, `barba el viernes`, `combo hoy`.
 | `corte mañana a las 11:15` | Tampoco: se empalma con la cita de 11:00-11:30 |
 | `corte mañana a las 2 pm` | Es la comida: ofrece los más cercanos, nunca dentro de 14:00-15:00 |
 | `corte mañana a las 9 am` | Antes de abrir: ofrece los primeros horarios |
+| `corte el martes a las 4 de la tarde` | Entiende 4:00 pm (también "9 de la mañana", "8 de la noche") |
+| `corte el martes en la tarde` | Solo horarios desde las 12:00 pm; "en la mañana" o "temprano", solo antes de las 12:00 |
+| `corte el martes en la mañana` (sin lugar en la mañana) | "Ese día no tengo horarios por la mañana. Estos son los que tengo:" y muestra el resto del día |
 | `corte el domingo` | "Ese día no tengo horarios disponibles." y otros días |
 | `corte` y mira la lista de días | El día completo (`dia2`) **no** aparece |
 | el día +3 por la tarde | 16:00-18:00 no se ofrece (bloqueo manual) |

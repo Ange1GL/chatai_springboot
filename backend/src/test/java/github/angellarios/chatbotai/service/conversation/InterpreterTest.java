@@ -106,6 +106,26 @@ class InterpreterTest {
     }
 
     @Test
+    void readsTheHourWrittenWithAPartOfTheDay() {
+        assertThat(time("a las 9 de la mañana")).isEqualTo(540);
+        assertThat(time("9 en la mañana")).isEqualTo(540);
+        assertThat(time("4 de la tarde")).isEqualTo(960);
+        assertThat(time("8 de la noche")).isEqualTo(1200);
+        assertThat(time("4:30 de la tarde")).isEqualTo(990);
+    }
+
+    @Test
+    void readsAPartOfTheDayWithoutAClockTime() {
+        assertThat(Interpreter.parseDayPart("en la mañana")).contains(DayPart.MORNING);
+        assertThat(Interpreter.parseDayPart("lo más temprano posible")).contains(DayPart.MORNING);
+        assertThat(Interpreter.parseDayPart("por la tarde")).contains(DayPart.AFTERNOON);
+        assertThat(Interpreter.parseDayPart("más tarde")).contains(DayPart.AFTERNOON);
+        assertThat(Interpreter.parseDayPart("en la noche")).contains(DayPart.AFTERNOON);
+        assertThat(Interpreter.parseDayPart("mañana")).isEmpty();            // tomorrow, not the morning
+        assertThat(Interpreter.parseDayPart("quiero un corte")).isEmpty();
+    }
+
+    @Test
     void aLoneNumberIsATimeOnlyWhenAsked() {
         assertThat(Interpreter.parseTime("10")).isEmpty();
         assertThat(Interpreter.parseTime("10", true)).contains(600);

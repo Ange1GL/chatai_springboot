@@ -277,6 +277,22 @@ public class ConversationFlowTest extends ApiTestSupport {
     }
 
     @Test
+    void aPartOfTheDayOffersOnlyTheTimesOfThatPart() {
+        say("quiero un corte el martes por la tarde");
+        Sent afternoon = say("mejor en la mañana");
+        assertThat(afternoon.rowTitles()).contains("10:00 am").doesNotContain("4:00 pm");
+        Sent late = say("más tarde");
+        assertThat(late.rowTitles()).contains("7:30 pm").doesNotContain("10:00 am");
+    }
+
+    @Test
+    void anHourWrittenWithWordsBooksThatTime() {
+        say("quiero un corte el martes");
+        Sent summary = say("a las 4 de la tarde");
+        assertThat(summary.body()).contains("4:00 pm");
+    }
+
+    @Test
     void aTypedTimeThatIsNotFreeOffersTheNearestOnes() {
         say("quiero un corte el martes");                    // the slot list of Tuesday
         Sent near = say("a las 7:10 pm");                     // 7:10 is not on the grid
