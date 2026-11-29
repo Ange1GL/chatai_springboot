@@ -59,7 +59,8 @@ class SecurityRoutesTest extends ApiTestSupport {
         // the public ones answer in their own way: login 400 (no body), refresh 401 (no refresh token, so it is not "open"),
         // logout 204 (nothing to revoke, still deletes the cookies), csrf 204 (hands out the CSRF cookie), the webhook 403 (not signed by Meta)
         assertThat(open).containsExactlyInAnyOrder("POST /auth/login -> 400", "POST /auth/logout -> 204", "GET /auth/csrf -> 204",
-                "GET /webhooks/whatsapp -> 403", "POST /webhooks/whatsapp -> 403");
+                "GET /webhooks/whatsapp -> 403", "POST /webhooks/whatsapp -> 403",
+                "GET /hello -> 200");   // the public page used as the privacy policy link for Meta (static/hello.html)
     }
 
     @Test
