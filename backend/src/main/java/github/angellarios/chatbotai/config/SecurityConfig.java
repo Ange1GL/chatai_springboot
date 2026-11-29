@@ -68,8 +68,6 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // open to the world: liveness/readiness, login and refresh
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
-                        // static hello page (src/main/resources/static/hello.html)
-                        .requestMatchers(HttpMethod.GET, "/hello", "/hello.html").permitAll()
                         // logout needs only the refresh token (the access token may be the very thing that expired); csrf writes the CSRF cookie
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/refresh", "/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET, "/auth/csrf").permitAll()
