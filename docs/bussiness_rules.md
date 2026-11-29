@@ -182,6 +182,7 @@ Back-office users only. WhatsApp customers are identified by their number (RN-07
 - **RN-53** Users are **never deleted** (they own audit records); disable them with `is_active = false`. Disabling a user or changing their profile revokes all their refresh tokens immediately. The system MUST NOT allow disabling or demoting the last active `SUPERADMIN`, nor a user doing either to themselves.
 - **RN-54** Customers are not users. The WhatsApp webhook is authenticated by the Meta signature, not by login.
 - **RN-55** While `must_change_password` is true, the only allowed calls are change-password and logout.
+- **RN-56** When the shop cancels an appointment it must say why, from a fixed internal list: `CUSTOMER_LATE` (el cliente llegó muy tarde), `CUSTOMER_NO_SHOW` (el cliente no llegó), `PERSONAL` (detalle personal) or `OTHER` (otro), plus an optional note of up to 500 characters. `CUSTOMER_NO_SHOW` marks the appointment as `NO_SHOW` (only once it has started); the others cancel it. The reason and the note are internal: the customer never sees them, the note is erased when the customer is anonymized, and a reason never blocks a number by itself (the blacklist stays a decision of the admin, RN-38).
 
 Auth and user endpoints:
 

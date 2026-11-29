@@ -142,9 +142,9 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
             """)
     int finish(@Param("id") Long id, @Param("to") AppointmentStatus to, @Param("now") Instant now);
 
-    /** Data removal: the name written on past appointments is personal data too. */
+    /** Data removal: the name written on past appointments, and the shop's cancellation note (RN-56), are personal data too. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update AppointmentEntity a set a.customerNameSnapshot = :name where a.customerId = :customerId")
+    @Query("update AppointmentEntity a set a.customerNameSnapshot = :name, a.cancelNote = null where a.customerId = :customerId")
     int anonymizeName(@Param("customerId") Long customerId, @Param("name") String name);
 
     /** Held (not expired) or confirmed and not ended: what stops a customer from being removed. */

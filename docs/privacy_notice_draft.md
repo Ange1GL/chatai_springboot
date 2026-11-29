@@ -41,6 +41,7 @@ No los vendemos ni los usamos para publicidad. [Si se agregan recordatorios o pr
 | Registros de acceso del personal (IP, navegador) | 365 días |
 | Tu nombre y número, si no vuelves a escribir ni tienes citas | 730 días; después se anonimizan |
 | Historial de citas (sin tu nombre ni tu número tras anonimizar) | Se conserva para la contabilidad del negocio |
+| Nota interna del negocio al cancelar una cita | Se borra cuando pides la eliminación de tus datos (el motivo, sin datos personales, se conserva) |
 | Lista de números bloqueados | Mientras el bloqueo siga vigente |
 
 (Son los valores por defecto del sistema; si se cambian, actualizar esta tabla.)

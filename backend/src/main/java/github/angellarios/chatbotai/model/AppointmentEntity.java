@@ -98,6 +98,15 @@ public class AppointmentEntity {
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
+    /** RN-56: why the shop cancelled or marked a no-show. Internal: never shown to the customer. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancel_reason")
+    private CancellationReason cancelReason;
+
+    /** RN-56: free text with the specific reason. Personal data: erased when the customer is anonymized. */
+    @Column(name = "cancel_note")
+    private String cancelNote;
+
     /** RN-36: the appointment this one replaces when the customer reschedules. */
     @Column(name = "replaces_appointment_id")
     private Long replacesAppointmentId;

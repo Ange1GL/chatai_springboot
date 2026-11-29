@@ -187,18 +187,74 @@ class AdminApiTest extends ApiTestSupport {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("NO_SHOW"));
     }
 
+    // ---------------------------------------------------------------- RN-56: why the shop cancels
+
+    static final String LATE = "{\"reason\":\"CUSTOMER_LATE\",\"note\":\"Llegó 40 minutos tarde\"}";
+
+    @Test
+    void theShopSaysWhyItCancelsAndTheReasonIsKeptWithTheAppointment() throws Exception {
+        Long id = confirmed(customer("5215512345678", "Ana"), MONDAY, 0);
+
+        mvc.perform(json(post("/admin/appointments/" + id + "/cancel").header("Authorization", admin),
+                        "{\"reason\":\"PERSONAL\",\"note\":\"  Tuve una emergencia  \"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancelReason").value("PERSONAL")).andExpect(jsonPath("$.cancelNote").value("Tuve una emergencia"));
+        mvc.perform(get("/admin/appointments/" + id).header("Authorization", admin)).andExpect(jsonPath("$.cancelReason").value("PERSONAL"));
+    }
+
+    @Test
+    void aCancellationWithoutAValidReasonOrWithALongNoteChangesNothing() throws Exception {
+        Long id = confirmed(customer("5215512345678", "Ana"), MONDAY, 0);
+
+        for (String body : List.of("{}", "{\"note\":\"sin motivo\"}", "{\"reason\":\"ABURRIDO\"}", "{\"reason\":null}",
+                "{\"reason\":\"OTHER\",\"note\":\"" + "x".repeat(501) + "\"}")) {
+            mvc.perform(json(post("/admin/appointments/" + id + "/cancel").header("Authorization", admin), body)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(get("/admin/appointments/" + id).header("Authorization", admin)).andExpect(jsonPath("$.status").value("CONFIRMED"));
+    }
+
+    @Test
+    void theNoShowReasonMarksANoShowOnceTheAppointmentStarted() throws Exception {
+        Long id = confirmed(customer("5215512345678", "Ana"), MONDAY, 0);
+        String noShow = "{\"reason\":\"CUSTOMER_NO_SHOW\"}";
+
+        mvc.perform(json(post("/admin/appointments/" + id + "/cancel").header("Authorization", admin), noShow)).andExpect(status().isConflict());   // not started
+        clock.now = startOf(id).plusSeconds(60);
+        mvc.perform(json(post("/admin/appointments/" + id + "/cancel").header("Authorization", admin), noShow))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("NO_SHOW")).andExpect(jsonPath("$.cancelReason").value("CUSTOMER_NO_SHOW"));
+    }
+
+    @Test
+    void thePlainNoShowButtonAlsoRecordsTheReason() throws Exception {
+        Long id = confirmed(customer("5215512345678", "Ana"), MONDAY, 0);
+        clock.now = startOf(id).plusSeconds(60);
+
+        mvc.perform(post("/admin/appointments/" + id + "/no-show").header("Authorization", admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cancelReason").value("CUSTOMER_NO_SHOW"));
+    }
+
+    @Test
+    void theListOfReasonsIsServedForTheScreen() throws Exception {
+        mvc.perform(get("/admin/cancellation-reasons").header("Authorization", admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[0].code").value("CUSTOMER_LATE")).andExpect(jsonPath("$[0].label").value("El cliente llegó muy tarde"))
+                .andExpect(jsonPath("$[1].code").value("CUSTOMER_NO_SHOW")).andExpect(jsonPath("$[1].label").value("El cliente no llegó"))
+                .andExpect(jsonPath("$[2].label").value("Detalle personal"));
+        mvc.perform(get("/admin/cancellation-reasons")).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void theShopCancelsWithNoCutOffAndTheSlotIsFreeAtOnce() throws Exception {
         Long id = confirmed(customer("5215512345678", "Ana"), MONDAY, 0);
         Instant start = startOf(id);
         clock.now = start.minusSeconds(600);                                                     // ten minutes before: a customer could not
 
-        mvc.perform(post("/admin/appointments/" + id + "/cancel").header("Authorization", admin))
+        mvc.perform(json(post("/admin/appointments/" + id + "/cancel").header("Authorization", admin), LATE))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
 
         assertThat(availability.getSlots("HAIRCUT", MONDAY, ConversationFlowTest.START)).anyMatch(s -> s.startsAt().equals(start));
-        mvc.perform(post("/admin/appointments/" + id + "/cancel").header("Authorization", admin)).andExpect(status().isConflict());
-        mvc.perform(post("/admin/appointments/999999/cancel").header("Authorization", admin)).andExpect(status().isNotFound());
+        mvc.perform(json(post("/admin/appointments/" + id + "/cancel").header("Authorization", admin), LATE)).andExpect(status().isConflict());
+        mvc.perform(json(post("/admin/appointments/999999/cancel").header("Authorization", admin), LATE)).andExpect(status().isNotFound());
         mvc.perform(get("/admin/appointments/" + id).header("Authorization", admin)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
         mvc.perform(get("/admin/appointments/999999").header("Authorization", admin)).andExpect(status().isNotFound());
     }

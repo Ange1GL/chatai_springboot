@@ -130,7 +130,8 @@ Invoke-RestMethod "$u/admin/agenda?from=2026-11-30&to=2026-12-06" -Headers $h
 | Quieres | Llamada |
 |---|---|
 | Ver una cita | `GET /admin/appointments/{id}` |
-| Cancelar / completar / no llegó | `POST /admin/appointments/{id}/cancel` · `/complete` · `/no-show` |
+| Cancelar / completar / no llegó | `POST /admin/appointments/{id}/cancel` con `{"reason": "...", "note": "..."}` (obligatorio) · `/complete` · `/no-show` |
+| Lista de motivos para la pantalla | `GET /admin/cancellation-reasons` → `CUSTOMER_LATE`, `CUSTOMER_NO_SHOW` (marca "no llegó"), `PERSONAL`, `OTHER` |
 | Bloquear horario | `POST /admin/time-blocks` con `{"startsAt","endsAt","reason"}` (responde qué citas se empalman) |
 | Bloquear cliente | `POST /admin/blacklist` con `{"phone","reason"}`; quitar: `DELETE /admin/blacklist/{id}` |
 | Clientes | `GET /admin/customers?q=texto` · `POST /admin/customers/{id}/anonymize` |

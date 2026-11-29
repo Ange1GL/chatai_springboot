@@ -184,3 +184,5 @@ pnpm db:generate --name <change>   # schema diff -> new SQL file in drizzle/
 pnpm db:custom --name <change>     # empty SQL file for things Drizzle cannot model (EXCLUDE, extensions)
 pnpm db:migrate                    # apply pending migrations (uses DATABASE_URL from .env)
 ```
+
+- **Cancellation reason (RN-56):** `appointment.cancel_reason` (CUSTOMER_LATE, CUSTOMER_NO_SHOW, PERSONAL, OTHER) and `cancel_note` (up to 500 characters). Internal: never shown to the customer; the note is cleared when the customer is anonymized.

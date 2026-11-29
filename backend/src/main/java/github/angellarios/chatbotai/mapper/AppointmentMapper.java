@@ -22,6 +22,8 @@ public class AppointmentMapper {
                 a.getDurationMinutesSnapshot(),
                 a.getCustomerId(),
                 a.getCustomerNameSnapshot(),
-                a.getCustomer().getWaNumber());
+                a.getCustomer().getWaNumber(),
+                a.getCancelReason() == null ? null : a.getCancelReason().name(),
+                a.getCancelNote());
     }
 }

@@ -1,9 +1,11 @@
 package github.angellarios.chatbotai.service;
 
+import github.angellarios.chatbotai.dto.request.CancelAppointmentRequest;
 import github.angellarios.chatbotai.dto.request.CreateTimeBlockRequest;
 import github.angellarios.chatbotai.dto.response.AgendaResponse;
 import github.angellarios.chatbotai.dto.response.CreatedTimeBlockResponse;
 import github.angellarios.chatbotai.dto.response.AppointmentResponse;
+import github.angellarios.chatbotai.dto.response.CancellationReasonResponse;
 import github.angellarios.chatbotai.dto.response.DayHoursResponse;
 import github.angellarios.chatbotai.dto.response.TimeBlockResponse;
 import github.angellarios.chatbotai.exception.BadRequestException;
@@ -12,6 +14,7 @@ import github.angellarios.chatbotai.mapper.AppointmentMapper;
 import github.angellarios.chatbotai.mapper.ScheduleMapper;
 import github.angellarios.chatbotai.model.AppointmentEntity;
 import github.angellarios.chatbotai.model.AppointmentStatus;
+import github.angellarios.chatbotai.model.CancellationReason;
 import github.angellarios.chatbotai.model.TimeBlockEntity;
 import github.angellarios.chatbotai.repository.AppointmentRepository;
 import github.angellarios.chatbotai.repository.TimeBlockRepository;
@@ -22,6 +25,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -117,15 +121,26 @@ public class AdminAgendaService {
     /** CONFIRMED to NO_SHOW, only once the appointment has started. */
     @Transactional
     public AppointmentResponse noShow(Long id) {
-        booking.markNoShow(id, null);
+        booking.markNoShow(id, null).setCancelReason(CancellationReason.CUSTOMER_NO_SHOW);
         return get(id);
     }
 
-    /** RN-37: the shop cancels with no cut-off and the slot is free at once. The customer is NOT messaged (see the plan). */
+    /**
+     * RN-37, RN-56: the shop cancels with no cut-off and the slot is free at once. The customer is NOT messaged (see the
+     * plan). The reason CUSTOMER_NO_SHOW is a no-show (only once the appointment has started); any other reason
+     * cancels. The reason and the note are internal.
+     */
     @Transactional
-    public AppointmentResponse cancel(Long id) {
-        booking.cancel(id, null);
+    public AppointmentResponse cancel(Long id, CancelAppointmentRequest request) {
+        AppointmentEntity row = request.reason() == CancellationReason.CUSTOMER_NO_SHOW ? booking.markNoShow(id, null) : booking.cancel(id, null);
+        row.setCancelReason(request.reason());
+        row.setCancelNote(request.note() == null || request.note().isBlank() ? null : request.note().trim());
         return get(id);
+    }
+
+    /** RN-56: the list the admin screen shows, in order. */
+    public List<CancellationReasonResponse> cancellationReasons() {
+        return Arrays.stream(CancellationReason.values()).map(r -> new CancellationReasonResponse(r.name(), r.label())).toList();
     }
 
     /**

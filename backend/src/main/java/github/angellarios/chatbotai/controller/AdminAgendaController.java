@@ -1,13 +1,18 @@
 package github.angellarios.chatbotai.controller;
 
+import github.angellarios.chatbotai.dto.request.CancelAppointmentRequest;
 import github.angellarios.chatbotai.dto.response.AgendaResponse;
 import github.angellarios.chatbotai.dto.response.AppointmentResponse;
+import github.angellarios.chatbotai.dto.response.CancellationReasonResponse;
 import github.angellarios.chatbotai.service.AdminAgendaService;
+import jakarta.validation.Valid;
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -49,9 +54,15 @@ public class AdminAgendaController {
         return agenda.noShow(id);
     }
 
-    /** No cut-off for the shop (RN-35 is for customers); the slot is free at once. The customer is not messaged. */
+    /** No cut-off for the shop (RN-35 is for customers); the slot is free at once. The customer is not messaged. The reason is required (RN-56). */
     @PostMapping("/appointments/{id}/cancel")
-    public AppointmentResponse cancel(@PathVariable Long id) {
-        return agenda.cancel(id);
+    public AppointmentResponse cancel(@PathVariable Long id, @Valid @RequestBody CancelAppointmentRequest request) {
+        return agenda.cancel(id, request);
+    }
+
+    /** RN-56: the fixed list of reasons for the cancel screen (code to send, Spanish label to show). */
+    @GetMapping("/cancellation-reasons")
+    public List<CancellationReasonResponse> cancellationReasons() {
+        return agenda.cancellationReasons();
     }
 }

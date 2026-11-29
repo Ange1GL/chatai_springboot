@@ -57,7 +57,9 @@ This is the Java port of `../backend` (NestJS, kept as the behavioural reference
 ./mvnw versions:display-dependency-updates
 ```
 
-Run `./mvnw clean verify` before finishing any change. Never skip tests (`-DskipTests`) to "make it pass".
+**While working on a feature or fix, run only the tests related to it**, not the whole suite (the full suite is 600+ tests and takes minutes). Pick the test classes that cover the code you touched and run them with `-Dtest`, for example `./mvnw test -Dtest=CatalogApiTest,FormatsTest,MessagesTest`. When a rename or a shared type changes (an entity field, a DTO, `Formats`), also run the tests that use it (grep the field name in `src/test`).
+
+Run the full `./mvnw clean verify` once, at the end, before the final commit of a task, not after every edit. Never skip tests (`-DskipTests`) to "make it pass". A test that fails in the full run but passes alone (timing under load, for example `AppointmentConstraintTest`) is re-run alone before it is called a regression.
 
 ## Local development database
 
@@ -220,6 +222,7 @@ Reference layout: https://github.com/Ange1GL/bookingai_app (`backend/src/main/re
 - **Lifecycle (RN-21..22):** `HELD → CONFIRMED | EXPIRED`, `CONFIRMED → CANCELLED | COMPLETED | NO_SHOW`. Only `HELD` and `CONFIRMED` occupy the agenda. A hold lasts 5 minutes.
 - **Confirmation (RN-09):** always show a summary (service, price, date, time, name). Only explicit confirmation moves to `CONFIRMED`.
 - **Anti-abuse (RN-26):** max 2 active appointments per number; per-number message rate limit.
+- **Cancellation reason (RN-56):** the shop always sends `{reason, note}` to `POST /admin/appointments/{id}/cancel`; `CUSTOMER_NO_SHOW` becomes `NO_SHOW`. Internal only: never in a customer message, the note is cleared by `anonymizeName`, and it never blocks a number (the blacklist is the admin's decision).
 - **Cancellation / reschedule (RN-35..37):** up to the configured hours before; cancelling frees the slot immediately; reschedule swaps old and new in one transaction.
 - **Blacklist (RN-38..45):** by WhatsApp number (canonical form), decided only by the admin (never automatic). The internal reason is never shown to the customer; replies never use the word "blacklist". Add/remove is audited.
 - **Login and profiles (RN-46..55):** two back-office profiles, `ADMIN` (runs the barbershop) and `SUPERADMIN` (users, technical config, audit; inherits `ADMIN`). Email + password (**Argon2id**, minimum 12 characters), access JWT 15 min + opaque rotating refresh token 7 days (store only the SHA-256 hash; reuse of a rotated token revokes the family), lockout after 5 failures, deny-by-default authorization, audit trail. Customers never log in; the webhook uses the Meta signature.

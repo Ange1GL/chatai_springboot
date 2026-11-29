@@ -19,5 +19,7 @@ public record AppointmentResponse(
         int durationMinutes,
         Long customerId,
         String customerName,
-        String customerPhone) {
+        String customerPhone,
+        String cancelReason,
+        String cancelNote) {
 }

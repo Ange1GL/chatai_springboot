@@ -139,6 +139,7 @@ class RetentionAndPrivacyTest extends ApiTestSupport {
         Long conversation = conversationOf(ana);
         Long appointment = confirmed(ana, 0);
         booking.cancel(appointment, null, ConversationFlowTest.START);          // nothing left to attend
+        jdbc.update("update appointment set cancel_reason = 'PERSONAL', cancel_note = 'Se fue de viaje' where appointment_id = ?", appointment);
         jdbc.update("insert into blocked_customer (wa_number, reason, customer_id) values ('525512345678', 'abuso', ?)", ana.getId());
 
         mvc.perform(post("/admin/customers/" + ana.getId() + "/anonymize").header("Authorization", admin))
@@ -153,6 +154,8 @@ class RetentionAndPrivacyTest extends ApiTestSupport {
         assertThat(count("ai_usage")).as("token counts hold no personal data").isEqualTo(1);
         assertThat(count("appointment")).as("the appointment history stays, without the name").isEqualTo(1);
         assertThat(jdbc.queryForObject("select customer_name_snapshot from appointment", String.class)).isEqualTo(CustomerPrivacyService.ANONYMOUS_NAME);
+        assertThat(jdbc.queryForObject("select cancel_note from appointment", String.class)).as("the shop's note is personal data").isNull();
+        assertThat(jdbc.queryForObject("select cancel_reason from appointment", String.class)).as("the reason alone is not").isEqualTo("PERSONAL");
         assertThat(jdbc.queryForObject("select count(*) from blocked_customer where removed_at is null", Integer.class)).as("a blocked number stays blocked").isEqualTo(1);
     }
 
