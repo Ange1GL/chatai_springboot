@@ -61,7 +61,7 @@ class WhatsAppWebhookTest extends WhatsAppTestSupport {
 
     @Test
     void theWhatsAppSettingsEndpointIsGoneBecauseTheValuesComeFromTheEnvironment() throws Exception {
-        mvc.perform(get("/admin/settings/whatsapp").header("Authorization", superadmin)).andExpect(status().isForbidden());   // not a route any more: denied by default
+        mvc.perform(get("/admin/settings/whatsapp").header("Authorization", superadmin)).andExpect(status().isNotFound());   // not a route any more (a missing route is a 404 for a signed-in user)
     }
 
     @Test
