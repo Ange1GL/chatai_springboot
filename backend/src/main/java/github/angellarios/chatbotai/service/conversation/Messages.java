@@ -22,6 +22,8 @@ public final class Messages {
 
     /** WhatsApp list rows: 10 at most in total, including the "other" rows we add. */
     public static final int MAX_OFFERED_SLOTS = 9;
+    /** Of those, the ones closest to the time the customer asked for; the rest are spread over the day. */
+    public static final int NEAREST_OFFERED_SLOTS = 4;
     public static final int MAX_OFFERED_DAYS = 8;
 
     private Messages() {

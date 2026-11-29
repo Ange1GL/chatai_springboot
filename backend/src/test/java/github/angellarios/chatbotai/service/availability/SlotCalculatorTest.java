@@ -266,6 +266,21 @@ class SlotCalculatorTest {
         }
 
         @Test
+        void nearestAndSpreadKeepsTheClosestTimesAndStillReachesTheEndOfTheDay() {
+            List<Slot> picked = SlotCalculator.pickNearestAndSpread(all, mx(DAY, "16:00"), 9, 4);
+            assertThat(picked).hasSize(9).doesNotHaveDuplicates();
+            assertThat(picked).extracting(Slot::startsAt).isSorted();
+            assertThat(picked).extracting(s -> s.time().toString()).contains("15:45", "16:00", "16:15");
+            assertThat(picked.getFirst().time()).isEqualTo(LocalTime.of(10, 0));      // the morning is not hidden
+            assertThat(picked.getLast().time()).isEqualTo(LocalTime.of(19, 30));      // nor the end of the day
+        }
+
+        @Test
+        void nearestAndSpreadReturnsEverythingWhenThereAreFewSlots() {
+            assertThat(SlotCalculator.pickNearestAndSpread(all.subList(0, 3), mx(DAY, "10:00"), 9, 4)).hasSize(3);
+        }
+
+        @Test
         void rn24_pickNearestOffersTheClosestAlternativesInTimeOrder() {
             List<Slot> picked = SlotCalculator.pickNearest(all, mx(DAY, "11:00"), 3);
             assertThat(picked).extracting(s -> s.time().toString()).containsExactly("10:45", "11:00", "11:15");

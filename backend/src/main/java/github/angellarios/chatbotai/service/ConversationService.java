@@ -463,7 +463,7 @@ public class ConversationService implements IncomingMessageHandler {
                 new ConversationState(ConversationStep.SELECTING_DAY, service.getId(), null, null, ctx.rescheduleId(), 0));
     }
 
-    /** Up to 9 free times of a day (a list holds 10 rows: the last is "Otro día"). With a wanted time: that exact slot books, else the nearest ones show. */
+    /** Up to 9 free times of a day (a list holds 10 rows: the last is "Otro día"). With a wanted time: that exact slot books, else the nearest ones show, plus others spread over the day. */
     private Turn slotsTurn(Ctx ctx, ServiceEntity service, LocalDate date, SlotOptions options) {
         List<Slot> slots = availability.getSlots(service.getCode(), date, ctx.now());
         if (slots.isEmpty()) {
@@ -485,7 +485,7 @@ public class ConversationService implements IncomingMessageHandler {
             }
         }
 
-        List<Slot> offered = nearTo != null ? SlotCalculator.pickNearest(slots, nearTo, Messages.MAX_OFFERED_SLOTS)
+        List<Slot> offered = nearTo != null ? SlotCalculator.pickNearestAndSpread(slots, nearTo, Messages.MAX_OFFERED_SLOTS, Messages.NEAREST_OFFERED_SLOTS)
                 : SlotCalculator.pickEvenly(slots, Messages.MAX_OFFERED_SLOTS);
         BotReply reply = Messages.slotMenu(date, offered.stream().map(s -> new Messages.OfferedSlot(s.startsAt(), minutesOf(s))).toList());
         return new Turn(prefix == null ? reply : reply.withPrefix(prefix),

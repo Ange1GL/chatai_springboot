@@ -11,6 +11,8 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Pure slot calculation (RN-14..RN-20). No I/O, no Spring, no clock: everything comes in as arguments, so it
@@ -101,6 +103,20 @@ public final class SlotCalculator {
         return slots.stream()
                 .sorted(Comparator.comparingLong((Slot s) -> Math.abs(Duration.between(target, s.startsAt()).toMillis())))
                 .limit(Math.max(0, count))
+                .sorted(Comparator.comparing(Slot::startsAt))
+                .toList();
+    }
+
+    /**
+     * {@code nearCount} slots closest to {@code target}, then the rest of the {@code count} spread evenly over the other
+     * free times of the day, in chronological order. Nearest-only bunches up around the target on a 15-minute grid and
+     * hides a free evening slot; this keeps the close options and still shows the whole day.
+     */
+    public static List<Slot> pickNearestAndSpread(List<Slot> slots, Instant target, int count, int nearCount) {
+        List<Slot> near = pickNearest(slots, target, Math.min(nearCount, count));
+        Set<Instant> chosen = near.stream().map(Slot::startsAt).collect(Collectors.toSet());
+        List<Slot> others = slots.stream().filter(s -> !chosen.contains(s.startsAt())).toList();
+        return Stream.concat(near.stream(), pickEvenly(others, count - near.size()).stream())
                 .sorted(Comparator.comparing(Slot::startsAt))
                 .toList();
     }
