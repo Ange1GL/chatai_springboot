@@ -3,7 +3,7 @@
 # (compose.prod.yaml: context ".." + dockerfile docker/caddy/Dockerfile).
 
 # ---- build del panel ------------------------------------------------------------------------------------------------
-FROM node:22-alpine AS panel
+FROM node:26-alpine AS panel
 WORKDIR /panel
 COPY frontend/package.json frontend/package-lock.json ./
 # "ci" instala exactamente lo del lockfile; esta capa se reutiliza mientras no cambien las dependencias
