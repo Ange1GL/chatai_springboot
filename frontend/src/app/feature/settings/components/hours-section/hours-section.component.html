@@ -1,0 +1,68 @@
+<section class="flex flex-col gap-3" aria-labelledby="hours-title">
+  <header>
+    <h2 id="hours-title" class="m-0 text-lg font-semibold">Horario semanal</h2>
+    <p class="m-0 text-sm text-muted-color">Los clientes solo ven huecos dentro de este horario. Un día sin horario queda cerrado.</p>
+  </header>
+
+  @if (failed()) {
+    <div
+      class="flex items-center justify-between gap-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
+      role="alert"
+    >
+      <span>No se pudo cargar el horario.</span>
+      <p-button label="Reintentar" size="small" severity="secondary" [text]="true" (onClick)="reload()" />
+    </div>
+  }
+
+  @if (rows().length === 0 && loading()) {
+    <div class="flex flex-col gap-2">
+      @for (row of skeletonRows; track row) {
+        <p-skeleton height="3.5rem" borderRadius="1rem" />
+      }
+    </div>
+  } @else {
+    <ul class="m-0 flex list-none flex-col gap-2 p-0 transition-opacity" [class.opacity-60]="loading()">
+      @for (day of rows(); track day.weekday) {
+        <li class="flex items-center gap-3 rounded-2xl border border-surface bg-surface-0 p-3 shadow-sm dark:bg-surface-900">
+          <div class="min-w-0 flex-1">
+            <p class="m-0 font-semibold">{{ day.name }}</p>
+            @if (day.hours; as hours) {
+              <p class="m-0 text-sm tabular-nums text-muted-color">
+                {{ hours.opensAt }} – {{ hours.closesAt }}
+                @if (hours.breakStartsAt) {
+                  · descanso {{ hours.breakStartsAt }} – {{ hours.breakEndsAt }}
+                }
+              </p>
+            } @else {
+              <p class="m-0 text-sm text-muted-color">Cerrado</p>
+            }
+          </div>
+          <p-button
+            [label]="day.hours ? 'Editar' : 'Abrir'"
+            size="small"
+            severity="secondary"
+            [text]="true"
+            [rounded]="true"
+            [attr.aria-label]="(day.hours ? 'Editar el horario del ' : 'Abrir el ') + day.name"
+            (onClick)="edit(day)"
+          />
+          @if (day.hours) {
+            <p-button
+              label="Cerrar"
+              size="small"
+              severity="danger"
+              [text]="true"
+              [rounded]="true"
+              [loading]="closingWeekday() === day.weekday"
+              [disabled]="closingWeekday() !== null"
+              [attr.aria-label]="'Cerrar el ' + day.name"
+              (onClick)="close(day)"
+            />
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<app-hours-dialog [(visible)]="dialogVisible" [day]="target()" [saving]="saving()" (submitted)="save($event)" />

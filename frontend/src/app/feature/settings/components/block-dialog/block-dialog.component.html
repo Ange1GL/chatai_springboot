@@ -1,0 +1,41 @@
+<p-dialog
+  [(visible)]="visible"
+  header="Bloquear tiempo"
+  [modal]="true"
+  [draggable]="false"
+  [closable]="!saving()"
+  [closeOnEscape]="!saving()"
+  [style]="{ width: '26rem', maxWidth: '92vw' }"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4" novalidate>
+    <p class="m-0 text-sm text-muted-color">Nadie podrá reservar en ese lapso. Las fechas son la hora de tu negocio ({{ timeZone() }}).</p>
+
+    <div class="flex flex-col gap-2">
+      <label for="block-start" class="text-sm font-medium">Desde</label>
+      <input pInputText id="block-start" type="datetime-local" formControlName="startsAt" />
+      @if (form.controls.startsAt.touched && form.controls.startsAt.invalid) {
+        <small class="text-red-500">Elige cuándo empieza.</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="block-end" class="text-sm font-medium">Hasta</label>
+      <input pInputText id="block-end" type="datetime-local" formControlName="endsAt" />
+      @if (form.controls.endsAt.touched && form.controls.endsAt.invalid) {
+        <small class="text-red-500">Elige cuándo termina.</small>
+      } @else if (form.touched && form.hasError('endBeforeStart')) {
+        <small class="text-red-500">El final debe ser después del inicio.</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="block-reason" class="text-sm font-medium">Motivo <span class="text-muted-color">(opcional)</span></label>
+      <input pInputText id="block-reason" formControlName="reason" autocomplete="off" placeholder="Vacaciones" [attr.maxlength]="reasonMaxLength" />
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2">
+      <p-button label="Cancelar" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="visible.set(false)" />
+      <p-button type="submit" label="Bloquear" icon="pi pi-lock" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>

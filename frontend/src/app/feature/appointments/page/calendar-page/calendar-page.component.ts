@@ -13,7 +13,7 @@ import { WeekStripComponent } from '../../components/week-strip/week-strip.compo
 import { CancelAppointmentRequestDto } from '../../models/appointment.dto';
 import { CalendarAppointment, CalendarView, DateRange } from '../../models/calendar.model';
 import { AppointmentsService } from '../../service/appointments.service';
-import { browserTimeZone, toWallClock } from '../../utils/shop-time.util';
+import { browserTimeZone, toWallClock } from '@/shared/utils/shop-time.util';
 import {
   buildMonthGrid,
   buildWeek,

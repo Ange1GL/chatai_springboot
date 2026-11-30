@@ -1,0 +1,54 @@
+<p-dialog
+  [(visible)]="visible"
+  [header]="header()"
+  [modal]="true"
+  [draggable]="false"
+  [closable]="!saving()"
+  [closeOnEscape]="!saving()"
+  [style]="{ width: '26rem', maxWidth: '92vw' }"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4" novalidate>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="flex flex-col gap-2">
+        <label for="hours-opens" class="text-sm font-medium">Abre</label>
+        <input pInputText id="hours-opens" type="time" formControlName="opensAt" />
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="hours-closes" class="text-sm font-medium">Cierra</label>
+        <input pInputText id="hours-closes" type="time" formControlName="closesAt" />
+      </div>
+    </div>
+
+    <fieldset class="m-0 flex flex-col gap-2 rounded-2xl border border-surface p-3">
+      <legend class="px-1 text-sm font-medium">Descanso <span class="text-muted-color">(opcional)</span></legend>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="hours-break-start" class="text-sm">Desde</label>
+          <input pInputText id="hours-break-start" type="time" formControlName="breakStartsAt" />
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="hours-break-end" class="text-sm">Hasta</label>
+          <input pInputText id="hours-break-end" type="time" formControlName="breakEndsAt" />
+        </div>
+      </div>
+      <p-button label="Quitar descanso" size="small" severity="secondary" [text]="true" class="self-start" (onClick)="clearBreak()" />
+    </fieldset>
+
+    @if (form.touched && form.errors) {
+      <small class="text-red-500" role="alert">
+        @if (form.hasError('closeBeforeOpen')) {
+          La hora de cierre debe ser después de la de apertura.
+        } @else if (form.hasError('incompleteBreak')) {
+          Escribe el inicio y el fin del descanso, o quita el descanso.
+        } @else {
+          El descanso debe empezar antes de terminar y quedar dentro del horario.
+        }
+      </small>
+    }
+
+    <div class="flex justify-end gap-2 pt-2">
+      <p-button label="Cancelar" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="visible.set(false)" />
+      <p-button type="submit" label="Guardar" icon="pi pi-check" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>

@@ -1,0 +1,42 @@
+<section class="flex flex-col gap-3" aria-labelledby="profile-title">
+  <header>
+    <h2 id="profile-title" class="m-0 text-lg font-semibold">Tu negocio</h2>
+    <p class="m-0 text-sm text-muted-color">Así se presenta tu negocio a los clientes por WhatsApp.</p>
+  </header>
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    class="flex flex-col gap-4 rounded-2xl border border-surface bg-surface-0 p-4 shadow-sm dark:bg-surface-900"
+    novalidate
+  >
+    <div class="flex flex-col gap-2">
+      <label for="profile-name" class="text-sm font-medium">Nombre del negocio</label>
+      <input pInputText id="profile-name" formControlName="name" autocomplete="off" [attr.maxlength]="nameMaxLength" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <small class="text-red-500">El nombre es obligatorio.</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="profile-blocked-message" class="text-sm font-medium">Mensaje para un cliente bloqueado</label>
+      <textarea
+        pTextarea
+        id="profile-blocked-message"
+        rows="3"
+        class="w-full"
+        formControlName="blockedMessage"
+        [attr.maxlength]="messageMaxLength"
+      ></textarea>
+      <small class="text-muted-color">Se envía una vez por hora como máximo y nunca menciona la lista negra.</small>
+      @if (form.controls.blockedMessage.touched && form.controls.blockedMessage.invalid) {
+        <small class="text-red-500">Escribe un mensaje.</small>
+      }
+    </div>
+
+    <div class="flex items-center justify-between gap-3">
+      <p class="m-0 text-xs text-muted-color">Zona horaria: {{ settings().timeZone }}</p>
+      <p-button type="submit" label="Guardar" icon="pi pi-check" [loading]="saving()" />
+    </div>
+  </form>
+</section>

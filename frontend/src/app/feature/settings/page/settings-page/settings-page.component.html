@@ -1,0 +1,22 @@
+<div class="mx-auto flex w-full max-w-3xl flex-col gap-8">
+  <header>
+    <h1 class="m-0 text-2xl font-bold tracking-tight">Mi negocio</h1>
+    <p class="m-0 text-sm text-muted-color">Horario, bloqueos y datos que ven tus clientes.</p>
+  </header>
+
+  @if (failed()) {
+    <div
+      class="flex items-center justify-between gap-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
+      role="alert"
+    >
+      <span>No se pudieron cargar los ajustes.</span>
+      <p-button label="Reintentar" size="small" severity="secondary" [text]="true" (onClick)="reload()" />
+    </div>
+  } @else if (settings(); as settings) {
+    <app-profile-section [settings]="settings" (saved)="reload()" />
+    <app-hours-section />
+    <app-blocks-section [timeZone]="settings.timeZone" />
+  } @else {
+    <p-skeleton height="12rem" borderRadius="1rem" />
+  }
+</div>

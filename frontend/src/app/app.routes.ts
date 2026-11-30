@@ -40,6 +40,10 @@ export const routes: Routes = [
         loadChildren: () => import('./feature/price-catalog/price-catalog.routes').then((m) => m.PRICE_CATALOG_ROUTES),
       },
       {
+        path: 'settings',
+        loadChildren: () => import('./feature/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
+      },
+      {
         path: 'users',
         canActivate: [roleGuard(ROLES.SUPERADMIN)],
         loadChildren: () => import('./feature/users/users.routes').then((m) => m.USERS_ROUTES),

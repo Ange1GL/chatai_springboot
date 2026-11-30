@@ -1,6 +1,6 @@
 import { AppointmentDto, AppointmentStatus } from '../models/appointment.dto';
 import { CalendarAppointment, CalendarView, DateRange, DisplayStatus } from '../models/calendar.model';
-import { toWallClock } from './shop-time.util';
+import { toWallClock } from '@/shared/utils/shop-time.util';
 
 export const DAYS_IN_WEEK = 7;
 const MONDAY_OFFSET_SUNDAY = 6;

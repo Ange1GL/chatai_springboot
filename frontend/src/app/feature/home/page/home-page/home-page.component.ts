@@ -13,11 +13,6 @@ interface Shortcut {
   roles?: readonly Role[];
 }
 
-interface UpcomingShortcut {
-  label: string;
-  icon: string;
-}
-
 const SHORTCUTS: Shortcut[] = [
   {
     label: 'Mi calendario',
@@ -27,7 +22,7 @@ const SHORTCUTS: Shortcut[] = [
   },
   {
     label: 'Clientes',
-    description: 'Busca, agrega y administra la lista negra de tus clientes.',
+    description: 'Busca a tus clientes y administra la lista negra.',
     icon: 'pi-users',
     path: '/customers',
   },
@@ -38,17 +33,18 @@ const SHORTCUTS: Shortcut[] = [
     path: '/price-catalog',
   },
   {
+    label: 'Mi negocio',
+    description: 'Define tu horario, bloquea días y cambia el nombre de tu negocio.',
+    icon: 'pi-cog',
+    path: '/settings',
+  },
+  {
     label: 'Usuarios',
     description: 'Da de alta usuarios y restablece contraseñas.',
     icon: 'pi-id-card',
     path: '/users',
     roles: [ROLES.SUPERADMIN],
   },
-];
-
-const UPCOMING_SHORTCUTS: UpcomingShortcut[] = [
-  { label: 'Nueva cita', icon: 'pi-plus-circle' },
-  { label: 'Ajustes', icon: 'pi-cog' },
 ];
 
 @Component({
@@ -62,6 +58,5 @@ export class HomePageComponent {
   protected readonly shortcuts = computed(() =>
     SHORTCUTS.filter((shortcut) => this.session.hasAnyRole(shortcut.roles ?? [])),
   );
-  protected readonly upcoming = UPCOMING_SHORTCUTS;
   protected readonly today = TODAY_FORMAT.format(new Date());
 }
