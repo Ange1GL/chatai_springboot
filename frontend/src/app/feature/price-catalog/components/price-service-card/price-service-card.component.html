@@ -1,6 +1,6 @@
 <article
   class="flex items-center gap-3 rounded-2xl border border-surface bg-surface-0 p-3 shadow-sm md:p-4 dark:bg-surface-900"
-  [class.opacity-60]="busy()"
+  [class.opacity-60]="busy() || !service().active"
 >
   <span
     class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-primary-400 to-primary-700 text-white"
@@ -10,10 +10,16 @@
   </span>
 
   <div class="min-w-0 flex-1">
-    <p class="m-0 truncate font-semibold">{{ service().label }}</p>
-    <p class="m-0 text-sm font-medium tabular-nums text-primary">
-      {{ service().price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+    <p class="m-0 truncate font-semibold">{{ service().name }}</p>
+    <p class="m-0 text-sm text-muted-color">
+      <span class="font-medium tabular-nums text-primary">{{ service().price | currency: service().currency : 'symbol-narrow' : '1.0-0' }}</span>
+      · {{ service().durationMinutes }} min
     </p>
+    @if (!service().active) {
+      <span class="mt-1 inline-flex rounded-full bg-surface-100 px-2.5 py-0.5 text-xs font-medium text-muted-color dark:bg-surface-800">
+        Desactivado
+      </span>
+    }
   </div>
 
   <div class="flex shrink-0 items-center gap-1">
@@ -23,17 +29,17 @@
       [text]="true"
       [rounded]="true"
       [disabled]="busy()"
-      [attr.aria-label]="'Editar ' + service().label"
+      [attr.aria-label]="'Editar ' + service().name"
       (onClick)="editRequested.emit(service())"
     />
     <p-button
-      icon="pi pi-trash"
-      severity="danger"
+      [icon]="service().active ? 'pi pi-eye-slash' : 'pi pi-eye'"
+      [severity]="service().active ? 'danger' : 'secondary'"
       [text]="true"
       [rounded]="true"
       [loading]="busy()"
-      [attr.aria-label]="'Eliminar ' + service().label"
-      (onClick)="deleteRequested.emit(service())"
+      [attr.aria-label]="(service().active ? 'Desactivar ' : 'Activar ') + service().name"
+      (onClick)="toggleRequested.emit(service())"
     />
   </div>
 </article>

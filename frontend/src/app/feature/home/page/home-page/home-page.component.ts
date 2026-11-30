@@ -32,7 +32,7 @@ const SHORTCUTS: Shortcut[] = [
     path: '/customers',
   },
   {
-    label: 'Catálogo de precios',
+    label: 'Servicios y precios',
     description: 'Administra los servicios que ofreces y cuánto cobras.',
     icon: 'pi-tag',
     path: '/price-catalog',

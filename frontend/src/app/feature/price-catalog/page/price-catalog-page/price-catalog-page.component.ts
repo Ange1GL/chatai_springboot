@@ -7,7 +7,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmDialogComponent } from '@/shared/components/confirm-dialog/confirm-dialog.component';
 import { PriceServiceCardComponent } from '../../components/price-service-card/price-service-card.component';
 import { PriceServiceFormDialogComponent } from '../../components/price-service-form-dialog/price-service-form-dialog.component';
-import { PriceCatalogItemDto, PriceCatalogRequestDto } from '../../models/price-catalog.dto';
+import { ServiceDto, ServiceFormValue } from '../../models/price-catalog.dto';
 import { PriceCatalogService } from '../../service/price-catalog.service';
 
 const SKELETON_ROWS = [0, 1, 2, 3];
@@ -27,16 +27,16 @@ export class PriceCatalogPageComponent {
   protected readonly skeletonRows = SKELETON_ROWS;
 
   protected readonly formVisible = signal(false);
-  protected readonly deleteVisible = signal(false);
-  /** Service being edited or deleted; `null` while creating. */
-  protected readonly target = signal<PriceCatalogItemDto | null>(null);
+  protected readonly deactivateVisible = signal(false);
+  /** Service being edited or deactivated; `null` while creating. */
+  protected readonly target = signal<ServiceDto | null>(null);
   protected readonly saving = signal(false);
-  protected readonly deletingId = signal<number | null>(null);
+  protected readonly busyId = signal<number | null>(null);
 
   private readonly resource = rxResource({ stream: () => this.catalog.list() });
 
   /** Keeps the last good list on screen while a reload is in flight, avoiding skeleton flicker. */
-  private readonly items = linkedSignal<PriceCatalogItemDto[] | undefined, PriceCatalogItemDto[] | undefined>({
+  private readonly items = linkedSignal<ServiceDto[] | undefined, ServiceDto[] | undefined>({
     source: () => (this.resource.hasValue() ? this.resource.value() : undefined),
     computation: (value, previous) => value ?? previous?.value,
   });
@@ -48,9 +48,9 @@ export class PriceCatalogPageComponent {
     const total = this.services().length;
     return total === 1 ? '1 servicio' : `${total} servicios`;
   });
-  protected readonly deleteMessage = computed(
+  protected readonly deactivateMessage = computed(
     () =>
-      `¿Eliminar "${this.target()?.label ?? 'este servicio'}"? Ya no podrás asignarlo a citas nuevas; las citas existentes lo seguirán mostrando.`,
+      `¿Desactivar "${this.target()?.name ?? 'este servicio'}"? Los clientes ya no lo verán para reservar; las citas existentes se conservan y puedes activarlo de nuevo.`,
   );
 
   protected reload(): void {
@@ -62,41 +62,49 @@ export class PriceCatalogPageComponent {
     this.formVisible.set(true);
   }
 
-  protected openEdit(service: PriceCatalogItemDto): void {
+  protected openEdit(service: ServiceDto): void {
     this.target.set(service);
     this.formVisible.set(true);
   }
 
-  protected askDelete(service: PriceCatalogItemDto): void {
-    this.target.set(service);
-    this.deleteVisible.set(true);
-  }
-
-  protected save(request: PriceCatalogRequestDto): void {
+  protected save(value: ServiceFormValue): void {
     const editing = this.target();
-    const call = editing ? this.catalog.update(editing.id, request) : this.catalog.create(request);
-    this.run(call, (busy) => this.saving.set(busy), this.formVisible, () => (editing ? `${request.label} actualizado` : `${request.label} creado`));
+    const call = editing
+      ? this.catalog.update(editing.id, { name: value.name, price: value.price, durationMinutes: value.durationMinutes })
+      : this.catalog.create(value);
+    this.run(call, (busy) => this.saving.set(busy), this.formVisible, `${value.name} ${editing ? 'actualizado' : 'creado'}`);
   }
 
-  protected remove(): void {
+  /** Deactivating asks first (customers stop seeing it); activating is immediate. */
+  protected toggle(service: ServiceDto): void {
+    this.target.set(service);
+    if (service.active) {
+      this.deactivateVisible.set(true);
+    } else {
+      this.setActive(service, true);
+    }
+  }
+
+  protected deactivate(): void {
     const service = this.target();
-    if (!service || this.deletingId() !== null) {
+    if (service) {
+      this.setActive(service, false);
+    }
+  }
+
+  private setActive(service: ServiceDto, active: boolean): void {
+    if (this.busyId() !== null) {
       return;
     }
     this.run(
-      this.catalog.remove(service.id),
-      (busy) => this.deletingId.set(busy ? service.id : null),
-      this.deleteVisible,
-      () => `${service.label} eliminado`,
+      this.catalog.update(service.id, { active }),
+      (busy) => this.busyId.set(busy ? service.id : null),
+      this.deactivateVisible,
+      `${service.name} ${active ? 'activado' : 'desactivado'}`,
     );
   }
 
-  private run(
-    request: Observable<unknown>,
-    setBusy: (busy: boolean) => void,
-    dialog: { set(open: boolean): void },
-    successMessage: () => string,
-  ): void {
+  private run(request: Observable<unknown>, setBusy: (busy: boolean) => void, dialog: { set(open: boolean): void }, message: string): void {
     setBusy(true);
     request
       .pipe(
@@ -106,7 +114,7 @@ export class PriceCatalogPageComponent {
       .subscribe({
         next: () => {
           dialog.set(false);
-          this.messages.add({ severity: 'success', summary: 'Listo', detail: successMessage(), life: TOAST_LIFE_MS });
+          this.messages.add({ severity: 'success', summary: 'Listo', detail: message, life: TOAST_LIFE_MS });
           this.reload();
         },
         // errorInterceptor already shows the toast; keep the dialog open so the user can retry.

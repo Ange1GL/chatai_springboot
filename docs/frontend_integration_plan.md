@@ -1,6 +1,6 @@
 # Plan: integrar el frontend (`frontend/`) con el backend Java
 
-Estado: **Fases 0, 1, 2a (agenda y cierre/cancelación de citas) y 2b (clientes y lista negra, sin probar en navegador) hechas** (2026-11-29); 2c, 2d y fases 3 a 5 pendientes. Fecha del análisis: 2026-11-29.
+Estado: **Fases 0, 1, 2a (agenda y cierre/cancelación de citas) y 2b (clientes y lista negra) y 2c (servicios), estas dos últimas sin probar en navegador, hechas** (2026-11-29); 2d y fases 3 a 5 pendientes. Fecha del análisis: 2026-11-29.
 
 ## 1. Punto de partida
 

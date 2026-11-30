@@ -1,7 +1,7 @@
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-4 md:gap-6">
   <header class="flex items-center justify-between gap-3">
     <div>
-      <h1 class="m-0 text-2xl font-bold tracking-tight">Catálogo de precios</h1>
+      <h1 class="m-0 text-2xl font-bold tracking-tight">Servicios y precios</h1>
       <p class="m-0 text-sm text-muted-color">{{ totalLabel() }}</p>
     </div>
     <p-button label="Nuevo" icon="pi pi-plus" [rounded]="true" (onClick)="openCreate()" />
@@ -40,9 +40,9 @@
           <li>
             <app-price-service-card
               [service]="service"
-              [busy]="deletingId() === service.id"
+              [busy]="busyId() === service.id"
               (editRequested)="openEdit($event)"
-              (deleteRequested)="askDelete($event)"
+              (toggleRequested)="toggle($event)"
             />
           </li>
         }
@@ -59,12 +59,12 @@
 />
 
 <app-confirm-dialog
-  [(visible)]="deleteVisible"
-  header="Eliminar servicio"
-  icon="pi-trash"
+  [(visible)]="deactivateVisible"
+  header="Desactivar servicio"
+  icon="pi-eye-slash"
   severity="danger"
-  confirmLabel="Sí, eliminar"
-  [message]="deleteMessage()"
-  [busy]="deletingId() !== null"
-  (confirmed)="remove()"
+  confirmLabel="Sí, desactivar"
+  [message]="deactivateMessage()"
+  [busy]="busyId() !== null"
+  (confirmed)="deactivate()"
 />

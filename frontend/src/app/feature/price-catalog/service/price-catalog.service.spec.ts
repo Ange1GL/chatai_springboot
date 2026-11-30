@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { PriceCatalogService } from './price-catalog.service';
 
-const URL = `${environment.apiBaseUrl}/api/price-catalog`;
+const URL = `${environment.apiBaseUrl}/api/admin/services`;
 
 describe('PriceCatalogService', () => {
   let service: PriceCatalogService;
@@ -18,37 +18,25 @@ describe('PriceCatalogService', () => {
 
   afterEach(() => http.verify());
 
-  it('lists the catalog', () => {
+  it('lists every service, the inactive ones included', () => {
     service.list().subscribe();
-
-    const req = http.expectOne(URL);
-    expect(req.request.method).toBe('GET');
-    req.flush([]);
+    expect(http.expectOne(URL).request.method).toBe('GET');
   });
 
-  it('creates a service', () => {
-    service.create({ label: 'Corte', price: 60 }).subscribe();
+  it('creates with code, name, whole-peso price and duration', () => {
+    const body = { code: 'HAIRCUT', name: 'Corte', price: 150, durationMinutes: 30 };
+    service.create(body).subscribe();
 
     const req = http.expectOne(URL);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ label: 'Corte', price: 60 });
-    req.flush({ id: 1, label: 'Corte', price: 60 });
+    expect(req.request.body).toEqual(body);
   });
 
-  it('updates a service by id', () => {
-    service.update(3, { label: 'Corte + barba', price: 90 }).subscribe();
+  it('patches only the fields it is given', () => {
+    service.update(4, { active: false }).subscribe();
 
-    const req = http.expectOne(`${URL}/3`);
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ label: 'Corte + barba', price: 90 });
-    req.flush({ id: 3, label: 'Corte + barba', price: 90 });
-  });
-
-  it('removes a service by id', () => {
-    service.remove(3).subscribe();
-
-    const req = http.expectOne(`${URL}/3`);
-    expect(req.request.method).toBe('DELETE');
-    req.flush(null, { status: 204, statusText: 'No Content' });
+    const req = http.expectOne(`${URL}/4`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ active: false });
   });
 });

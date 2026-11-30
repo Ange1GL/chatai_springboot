@@ -9,44 +9,76 @@
 >
   <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4" novalidate>
     <div class="flex flex-col gap-2">
-      <label for="service-label" class="text-sm font-medium">Nombre del servicio</label>
+      <label for="service-code" class="text-sm font-medium">Código</label>
       <input
         pInputText
-        id="service-label"
-        formControlName="label"
+        id="service-code"
+        formControlName="code"
         autocomplete="off"
-        placeholder="Corte + barba"
-        [attr.maxlength]="labelMaxLength"
-        [attr.aria-invalid]="form.controls.label.touched && form.controls.label.invalid"
+        placeholder="HAIRCUT_BEARD"
+        [attr.aria-invalid]="form.controls.code.touched && form.controls.code.invalid"
       />
-      @if (form.controls.label.touched && form.controls.label.hasError('required')) {
-        <small class="text-red-500">El nombre es obligatorio.</small>
+      @if (editing()) {
+        <small class="text-muted-color">El código no se puede cambiar.</small>
+      } @else if (form.controls.code.touched && form.controls.code.invalid) {
+        <small class="text-red-500">Usa mayúsculas, números y _ (2 a 32 caracteres, empieza con letra).</small>
       }
     </div>
 
     <div class="flex flex-col gap-2">
-      <label for="service-price" class="text-sm font-medium">Precio</label>
-      <p-inputnumber
-        inputId="service-price"
-        formControlName="price"
-        mode="currency"
-        currency="MXN"
-        locale="es-MX"
-        [minFractionDigits]="0"
-        [maxFractionDigits]="0"
-        [min]="priceMin"
-        [max]="priceMax"
-        placeholder="$90"
-        styleClass="w-full"
-        inputStyleClass="w-full"
+      <label for="service-name" class="text-sm font-medium">Nombre del servicio</label>
+      <input
+        pInputText
+        id="service-name"
+        formControlName="name"
+        autocomplete="off"
+        placeholder="Corte + barba"
+        [attr.maxlength]="nameMaxLength"
+        [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
       />
-      @if (form.controls.price.touched) {
-        @if (form.controls.price.hasError('required')) {
-          <small class="text-red-500">El precio es obligatorio.</small>
-        } @else if (form.controls.price.hasError('min')) {
-          <small class="text-red-500">El precio debe ser mayor a 0.</small>
-        }
+      @if (form.controls.name.touched && form.controls.name.hasError('required')) {
+        <small class="text-red-500">El nombre es obligatorio.</small>
       }
+    </div>
+
+    <div class="grid grid-cols-2 gap-4">
+      <div class="flex flex-col gap-2">
+        <label for="service-price" class="text-sm font-medium">Precio</label>
+        <p-inputnumber
+          inputId="service-price"
+          formControlName="price"
+          mode="currency"
+          currency="MXN"
+          locale="es-MX"
+          [minFractionDigits]="0"
+          [maxFractionDigits]="0"
+          [min]="priceMin"
+          [max]="priceMax"
+          placeholder="$150"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+        />
+        @if (form.controls.price.touched && form.controls.price.invalid) {
+          <small class="text-red-500">Escribe un precio válido.</small>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="service-duration" class="text-sm font-medium">Duración (min)</label>
+        <p-inputnumber
+          inputId="service-duration"
+          formControlName="durationMinutes"
+          [useGrouping]="false"
+          [min]="durationMin"
+          [max]="durationMax"
+          placeholder="30"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+        />
+        @if (form.controls.durationMinutes.touched && form.controls.durationMinutes.invalid) {
+          <small class="text-red-500">Entre {{ durationMin }} y {{ durationMax }} minutos.</small>
+        }
+      </div>
     </div>
 
     <div class="flex justify-end gap-2 pt-2">
