@@ -129,6 +129,7 @@ Invoke-RestMethod "$u/admin/agenda?from=2026-11-30&to=2026-12-06" -Headers $h
 
 | Quieres | Llamada |
 |---|---|
+| Agendar por el negocio | `POST /admin/appointments` con `{"phone": "+52 55 1234 5678", "name": "Ana", "serviceCode": "HAIRCUT", "startsAt": "2026-12-01T16:00:00Z"}` (busca o crea al cliente por teléfono; queda CONFIRMED; 409 si la hora está tomada, 403 si el número está bloqueado). Las horas libres salen de `GET /admin/availability?date=&service=` |
 | Ver una cita | `GET /admin/appointments/{id}` |
 | Cancelar / completar / no llegó | `POST /admin/appointments/{id}/cancel` con `{"reason": "...", "note": "..."}` (obligatorio) · `/complete` · `/no-show` |
 | Lista de motivos para la pantalla | `GET /admin/cancellation-reasons` → `CUSTOMER_LATE`, `CUSTOMER_NO_SHOW` (marca "no llegó"), `PERSONAL`, `OTHER` |

@@ -1,6 +1,7 @@
 package github.angellarios.chatbotai.service;
 
 import github.angellarios.chatbotai.dto.request.CancelAppointmentRequest;
+import github.angellarios.chatbotai.dto.request.CreateAppointmentRequest;
 import github.angellarios.chatbotai.dto.request.CreateTimeBlockRequest;
 import github.angellarios.chatbotai.dto.response.AgendaResponse;
 import github.angellarios.chatbotai.dto.response.CreatedTimeBlockResponse;
@@ -15,10 +16,12 @@ import github.angellarios.chatbotai.mapper.ScheduleMapper;
 import github.angellarios.chatbotai.model.AppointmentEntity;
 import github.angellarios.chatbotai.model.AppointmentStatus;
 import github.angellarios.chatbotai.model.CancellationReason;
+import github.angellarios.chatbotai.model.CustomerEntity;
 import github.angellarios.chatbotai.model.TimeBlockEntity;
 import github.angellarios.chatbotai.repository.AppointmentRepository;
 import github.angellarios.chatbotai.repository.TimeBlockRepository;
 import github.angellarios.chatbotai.service.conversation.Formats;
+import github.angellarios.chatbotai.util.PhoneNumbers;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -49,17 +52,19 @@ public class AdminAgendaService {
     private final TimeBlockRepository blocks;
     private final ScheduleService schedule;
     private final BookingService booking;
+    private final CustomerService customers;
     private final ShopService shop;
     private final AppointmentMapper appointmentMapper;
     private final ScheduleMapper scheduleMapper;
     private final Clock clock;
 
     public AdminAgendaService(AppointmentRepository appointments, TimeBlockRepository blocks, ScheduleService schedule, BookingService booking,
-                              ShopService shop, AppointmentMapper appointmentMapper, ScheduleMapper scheduleMapper, Clock clock) {
+                              CustomerService customers, ShopService shop, AppointmentMapper appointmentMapper, ScheduleMapper scheduleMapper, Clock clock) {
         this.appointments = appointments;
         this.blocks = blocks;
         this.schedule = schedule;
         this.booking = booking;
+        this.customers = customers;
         this.shop = shop;
         this.appointmentMapper = appointmentMapper;
         this.scheduleMapper = scheduleMapper;
@@ -109,6 +114,21 @@ public class AdminAgendaService {
     @Transactional(readOnly = true)
     public AppointmentResponse get(Long id) {
         return appointmentMapper.toResponse(appointments.findDetailedById(id).orElseThrow(() -> new ResourceNotFoundException("Appointment")));
+    }
+
+    /**
+     * The shop books for a customer who came in or called: finds the customer by phone (or creates them with this name),
+     * holds the slot and confirms it in the same transaction. The rules are the bot's (a real free slot, the lead time, the
+     * limit of active appointments, the blacklist), so a refusal is the same error the bot would get. Nobody is messaged.
+     */
+    @Transactional
+    public AppointmentResponse create(CreateAppointmentRequest request) {
+        String phone = PhoneNumbers.canonical(request.phone()).orElseThrow(() -> new BadRequestException("INVALID_PHONE", "Enter a valid phone number"));
+        CustomerEntity customer = customers.upsertFromWhatsApp(phone, request.name());
+        Instant now = clock.instant();
+        Long id = booking.createHold(customer.getId(), request.serviceCode(), request.startsAt().toInstant(), request.name(), now).getId();
+        booking.confirm(id, customer.getId(), now);
+        return get(id);
     }
 
     /** CONFIRMED to COMPLETED, only once the appointment has started. */
