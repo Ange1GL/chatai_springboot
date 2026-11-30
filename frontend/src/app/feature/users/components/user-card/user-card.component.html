@@ -39,7 +39,7 @@
   <app-icon-button icon="pi-eye" [tooltip]="detailTooltip()" (clicked)="detailRequested.emit(user())" />
 
 
-  <ng-container *appHasPermission="writePermissions">
+  <ng-container *appHasRole="writeRoles">
     <app-icon-button icon="pi-key" [tooltip]="resetTooltip()" [disabled]="busy()" (clicked)="resetRequested.emit(user())" />
   </ng-container>
 </article>

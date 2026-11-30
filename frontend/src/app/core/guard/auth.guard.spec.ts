@@ -8,13 +8,14 @@ import { SessionService } from '../service/session.service';
 import { authGuard } from './auth.guard';
 
 const REFRESH_URL = `${environment.apiBaseUrl}/api/auth/refresh`;
-const USER = { userId: 1, username: 'ana', email: 'ana@test.com', roles: [], permissions: [] };
+const USER = { id: 1, email: 'ana@test.com', fullName: 'Ana', role: 'ADMIN' as const, active: true, mustChangePassword: false };
+const ME_URL = `${environment.apiBaseUrl}/api/auth/me`;
 
 describe('authGuard', () => {
   let http: HttpTestingController;
 
   const runGuard = () =>
-    TestBed.runInInjectionContext(() => authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+    TestBed.runInInjectionContext(() => authGuard({} as ActivatedRouteSnapshot, { url: '/home' } as RouterStateSnapshot));
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -35,9 +36,16 @@ describe('authGuard', () => {
     expect(isObservable(result)).toBe(true);
     const pending = firstValueFrom(result as Observable<boolean | UrlTree>);
 
-    http.expectOne(REFRESH_URL).flush(USER);
+    http.expectOne(REFRESH_URL).flush({ expiresIn: 900 });
+    http.expectOne(ME_URL).flush(USER);
 
     expect(await pending).toBe(true);
+  });
+
+  it('sends a user with a temporary password to the change-password page', () => {
+    TestBed.inject(SessionService).setUser({ ...USER, mustChangePassword: true });
+    const result = runGuard();
+    expect(result.toString()).toBe(TestBed.inject(Router).parseUrl('/auth/change-password').toString());
   });
 
   it('redirects to login when refresh fails', async () => {

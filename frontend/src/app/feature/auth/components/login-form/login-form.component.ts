@@ -6,7 +6,9 @@ import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { LoginForm } from '../../models/login-form.model';
-import { LoginRequestDto, USERNAME_PATTERN } from '../../models/login-request.dto';
+import { LoginRequestDto } from '../../models/login-request.dto';
+
+const EMAIL_MAX_LENGTH = 254;
 
 @Component({
   selector: 'app-login-form',
@@ -21,7 +23,7 @@ export class LoginFormComponent {
   readonly submitted = output<LoginRequestDto>();
 
   protected readonly form: FormGroup<LoginForm> = this.fb.group({
-    username: this.fb.control('', [Validators.required, Validators.pattern(USERNAME_PATTERN)]),
+    email: this.fb.control('', [Validators.required, Validators.email, Validators.maxLength(EMAIL_MAX_LENGTH)]),
     password: this.fb.control('', Validators.required),
   });
 

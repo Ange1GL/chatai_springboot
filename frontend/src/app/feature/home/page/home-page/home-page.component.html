@@ -6,7 +6,7 @@
     <span class="pointer-events-none absolute -bottom-16 right-16 size-40 rounded-full bg-white/10" aria-hidden="true"></span>
     <div class="relative flex flex-col gap-1">
       <p class="m-0 text-sm font-medium capitalize text-white/80">{{ today }}</p>
-      <h1 class="m-0 text-2xl font-bold tracking-tight md:text-3xl">Hola, {{ session.user()?.username }}</h1>
+      <h1 class="m-0 text-2xl font-bold tracking-tight md:text-3xl">Hola, {{ session.user()?.fullName }}</h1>
       <p class="m-0 mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-sm backdrop-blur">
         <i class="pi pi-calendar-clock" aria-hidden="true"></i>
         Gestiona tus citas en un solo lugar

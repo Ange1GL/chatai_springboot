@@ -7,7 +7,7 @@ import { AuthUserDto } from '@/core/model/auth-user.dto';
 import { SessionService } from '@/core/service/session.service';
 import { AuthService } from './auth.service';
 
-const USER: AuthUserDto = { userId: 1, username: 'ana', email: 'ana@test.com', roles: ['USER'], permissions: [] };
+const USER: AuthUserDto = { id: 1, email: 'ana@test.com', fullName: 'Ana', role: 'ADMIN' as const, active: true, mustChangePassword: false };
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -26,11 +26,11 @@ describe('AuthService', () => {
   afterEach(() => http.verify());
 
   it('stores the user in the session after login', () => {
-    service.login({ username: 'ana', password: 'secret' }).subscribe();
+    service.login({ email: 'ana@test.com', password: 'secret' }).subscribe();
 
     const req = http.expectOne(`${environment.apiBaseUrl}/api/auth/login`);
     expect(req.request.method).toBe('POST');
-    req.flush(USER);
+    req.flush({ expiresIn: 900, user: USER });
 
     expect(session.user()).toEqual(USER);
     expect(session.isAuthenticated()).toBe(true);

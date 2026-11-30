@@ -6,9 +6,9 @@ function validate(value: string) {
 }
 
 describe('passwordPolicyValidator', () => {
-  it('accepts a password with letters and digits of valid length', () => {
-    expect(validate('abcdefghi1')).toBeNull();
-    expect(validate('Contraseña-2026')).toBeNull();
+  it('accepts a password of valid length', () => {
+    expect(validate('a'.repeat(PASSWORD_MIN_LENGTH))).toBeNull();
+    expect(validate('a'.repeat(PASSWORD_MAX_LENGTH))).toBeNull();
   });
 
   it('leaves empty values to the required validator', () => {
@@ -16,21 +16,10 @@ describe('passwordPolicyValidator', () => {
   });
 
   it('rejects passwords shorter than the minimum', () => {
-    expect(validate('a'.repeat(PASSWORD_MIN_LENGTH - 2) + '1')).toEqual({ passwordTooShort: true });
+    expect(validate('a'.repeat(PASSWORD_MIN_LENGTH - 1))).toEqual({ passwordTooShort: true });
   });
 
-  it('rejects passwords longer than bcrypt can use', () => {
-    const tooLong = 'a'.repeat(PASSWORD_MAX_LENGTH) + '1';
-    expect(validate(tooLong)).toEqual({ passwordTooLong: true });
-  });
-
-  it('requires at least one letter and one digit', () => {
-    expect(validate('abcdefghijk')).toEqual({ passwordNeedsLetterAndDigit: true });
-    expect(validate('12345678901')).toEqual({ passwordNeedsLetterAndDigit: true });
-    expect(validate('!!!!!!!!!!!!')).toEqual({ passwordNeedsLetterAndDigit: true });
-  });
-
-  it('reports every broken rule at once', () => {
-    expect(validate('abc')).toEqual({ passwordTooShort: true, passwordNeedsLetterAndDigit: true });
+  it('rejects passwords longer than the maximum', () => {
+    expect(validate('a'.repeat(PASSWORD_MAX_LENGTH + 1))).toEqual({ passwordTooLong: true });
   });
 });

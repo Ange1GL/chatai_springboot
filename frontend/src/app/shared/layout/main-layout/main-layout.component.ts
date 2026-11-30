@@ -2,7 +2,7 @@ import { IMAGE_LOADER, NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { Permission, PERMISSIONS } from '@/core/security/permissions';
+import { Role, ROLES } from '@/core/security/roles';
 import { SessionService } from '@/core/service/session.service';
 import { widthVariantImageLoader } from '@/shared/utils/width-variant-image-loader';
 
@@ -10,8 +10,8 @@ interface NavItem {
   label: string;
   icon: string;
   path: string;
-  /** Shown only to users holding any of these permissions (ADMIN_ALL included); omit for everyone. */
-  permissions?: readonly Permission[];
+  /** Shown only to users holding any of these roles (SUPERADMIN included); omit for everyone. */
+  roles?: readonly Role[];
 }
 
 const LOGO_SRC = 'logos/logo-horizontal.webp';
@@ -23,7 +23,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Calendario', icon: 'pi-calendar', path: '/appointments' },
   { label: 'Clientes', icon: 'pi-users', path: '/customers' },
   { label: 'Precios', icon: 'pi-tag', path: '/price-catalog' },
-  { label: 'Usuarios', icon: 'pi-id-card', path: '/users', permissions: [PERMISSIONS.USER_READ] },
+  { label: 'Usuarios', icon: 'pi-id-card', path: '/users', roles: [ROLES.SUPERADMIN] },
 ];
 
 @Component({
@@ -36,7 +36,7 @@ const NAV_ITEMS: NavItem[] = [
 export class MainLayoutComponent {
   protected readonly session = inject(SessionService);
   protected readonly navItems = computed(() =>
-    NAV_ITEMS.filter((item) => this.session.hasAnyPermission(item.permissions ?? [])),
+    NAV_ITEMS.filter((item) => this.session.hasAnyRole(item.roles ?? [])),
   );
   protected readonly logoSrc = LOGO_SRC;
   protected readonly logoWidth = LOGO_WIDTH;

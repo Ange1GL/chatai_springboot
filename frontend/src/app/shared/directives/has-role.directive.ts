@@ -1,20 +1,20 @@
 import { Directive, TemplateRef, ViewContainerRef, effect, inject, input } from '@angular/core';
-import { Permission } from '@/core/security/permissions';
+import { Role } from '@/core/security/roles';
 import { SessionService } from '@/core/service/session.service';
 
-/** Renders the host template only when the user holds any of the given permissions: `*appHasPermission="[perm]"`. */
-@Directive({ selector: '[appHasPermission]' })
-export class HasPermissionDirective {
+/** Renders the host template only when the user holds any of the given roles (SUPERADMIN always does): `*appHasRole="[role]"`. */
+@Directive({ selector: '[appHasRole]' })
+export class HasRoleDirective {
   private readonly session = inject(SessionService);
   private readonly template = inject(TemplateRef<unknown>);
   private readonly container = inject(ViewContainerRef);
 
-  readonly appHasPermission = input.required<readonly Permission[]>();
+  readonly appHasRole = input.required<readonly Role[]>();
 
   constructor() {
     effect(() => {
       this.container.clear();
-      if (this.session.hasAnyPermission(this.appHasPermission())) {
+      if (this.session.hasAnyRole(this.appHasRole())) {
         this.container.createEmbeddedView(this.template);
       }
     });

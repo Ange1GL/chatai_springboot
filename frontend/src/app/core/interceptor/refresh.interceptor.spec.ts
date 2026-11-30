@@ -9,7 +9,8 @@ import { refreshInterceptor } from './refresh.interceptor';
 const DATA_URL = `${environment.apiBaseUrl}/api/appointments`;
 const REFRESH_URL = `${environment.apiBaseUrl}/api/auth/refresh`;
 const LOGIN_URL = `${environment.apiBaseUrl}/api/auth/login`;
-const USER = { userId: 1, username: 'ana', email: 'ana@test.com', roles: [], permissions: [] };
+const USER = { id: 1, email: 'ana@test.com', fullName: 'Ana', role: 'ADMIN' as const, active: true, mustChangePassword: false };
+const ME_URL = `${environment.apiBaseUrl}/api/auth/me`;
 const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
 
 describe('refreshInterceptor', () => {
@@ -33,7 +34,8 @@ describe('refreshInterceptor', () => {
     client.get(DATA_URL).subscribe((value) => (body = value));
 
     http.expectOne(DATA_URL).flush(null, UNAUTHORIZED);
-    http.expectOne(REFRESH_URL).flush(USER);
+    http.expectOne(REFRESH_URL).flush({ expiresIn: 900 });
+    http.expectOne(ME_URL).flush(USER);
     http.expectOne(DATA_URL).flush({ ok: true });
 
     expect(body).toEqual({ ok: true });

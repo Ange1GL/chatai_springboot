@@ -1,6 +1,6 @@
 # Plan: integrar el frontend (`frontend/`) con el backend Java
 
-Estado: **Fase 0 hecha** (2026-11-29); fases 1 a 5 pendientes. Fecha del análisis: 2026-11-29.
+Estado: **Fases 0 y 1 hechas** (2026-11-29); fases 2 a 5 pendientes. Fecha del análisis: 2026-11-29.
 
 ## 1. Punto de partida
 
@@ -60,7 +60,7 @@ Además: `frontend/` **no está en git** (aparece como `??`), la carpeta no tien
 - `environment*.ts`: `apiBaseUrl` vacío + prefijo `/api`; `proxy.conf.json` para dev; quitar `/v1`.
 - Verificar: `npx ng build` sin errores.
 
-### Fase 1: sesión y seguridad
+### Fase 1: sesión y seguridad (hecha)
 - `AuthUserDto` y `SessionService` al nuevo `user`; login por email; refresh seguido de `/auth/me`; CSRF contra `/auth/csrf`.
 - Pantalla de cambio de contraseña obligatoria cuando `mustChangePassword` es true.
 - Guards y menú por rol (`ADMIN` / `SUPERADMIN`); reemplazar `PERMISSIONS`.
@@ -99,3 +99,14 @@ Además: `frontend/` **no está en git** (aparece como `??`), la carpeta no tien
 - Cookie de refresh con ruta distinta detrás del proxy (decisión 1): se prueba en la Fase 1, antes de construir encima.
 - La plantilla trae contenido de otro producto (landing, términos, privacidad): revisar y reescribir antes de publicar.
 - Conversión de zona horaria en el calendario: el backend manda UTC; los días de la agenda ya vienen agrupados por la zona de la tienda.
+
+## 8. Notas de la Fase 1 (probado en navegador contra el backend local)
+
+- La cookie de refresh sale con `Path=/auth`; detrás del proxy `/api` el navegador no la manda a `/api/auth/refresh` (401). Se corrige con la propiedad
+  `app.web-security.cookie.refresh-path=/api/auth`: en `backend/.env` (formato de propiedad, no variable de entorno) y, en el servidor, con la variable
+  `APP_WEBSECURITY_COOKIE_REFRESHPATH=/api/auth` (pendiente en `docker/compose.prod.yaml`, Fase 5).
+- Para probar el flujo del navegador en local: backend con `APP_CSRF_ENABLED=true APP_TOKENS_IN_BODY=false` y `npx ng serve` (proxy `/api`).
+- Verificado: login por email con CSRF, redirección a cambio de contraseña con contraseña temporal, restaurar sesión al recargar (refresh + `/auth/me`),
+  logout, y que una ruta protegida sin sesión manda a `/auth/login`.
+- Limitación conocida: `POST /auth/change-password` con el token de acceso vencido (15 min) no se reintenta tras un refresh (una contraseña actual
+  incorrecta también responde 401 y no debe cerrar la sesión).

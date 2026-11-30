@@ -2,34 +2,28 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { PERMISSIONS } from '../security/permissions';
+import { AuthUserDto } from '../model/auth-user.dto';
+import { Role, ROLES } from '../security/roles';
 import { SessionService } from '../service/session.service';
-import { permissionGuard } from './permission.guard';
+import { roleGuard } from './role.guard';
 
-const user = (permissions: string[]) => ({ userId: 1, username: 'ana', email: 'ana@test.com', roles: [], permissions });
+const user = (role: Role): AuthUserDto => ({ id: 1, email: 'ana@test.com', fullName: 'Ana', role, active: true, mustChangePassword: false });
 
-describe('permissionGuard', () => {
+describe('roleGuard', () => {
   const run = () =>
-    TestBed.runInInjectionContext(() =>
-      permissionGuard(PERMISSIONS.USER_READ)({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
-    );
+    TestBed.runInInjectionContext(() => roleGuard(ROLES.SUPERADMIN)({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideRouter([]), MessageService] });
   });
 
-  it('allows a user holding the permission', () => {
-    TestBed.inject(SessionService).setUser(user([PERMISSIONS.USER_READ]));
+  it('allows a user holding the role', () => {
+    TestBed.inject(SessionService).setUser(user(ROLES.SUPERADMIN));
     expect(run()).toBe(true);
   });
 
-  it('allows ADMIN_ALL', () => {
-    TestBed.inject(SessionService).setUser(user([PERMISSIONS.ADMIN_ALL]));
-    expect(run()).toBe(true);
-  });
-
-  it('redirects home and warns when the permission is missing', () => {
-    TestBed.inject(SessionService).setUser(user([PERMISSIONS.ROLE_READ]));
+  it('redirects home and warns when the role is missing', () => {
+    TestBed.inject(SessionService).setUser(user(ROLES.ADMIN));
     const add = vi.spyOn(TestBed.inject(MessageService), 'add');
 
     const result = run();

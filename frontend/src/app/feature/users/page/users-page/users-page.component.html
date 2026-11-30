@@ -5,7 +5,7 @@
       <p class="m-0 text-sm text-muted-color">{{ totalLabel() }}</p>
     </div>
     <div class="flex items-center gap-2">
-      <ng-container *appHasPermission="writePermissions">
+      <ng-container *appHasRole="writeRoles">
         <p-button label="Nuevo" icon="pi pi-plus" [rounded]="true" (onClick)="formVisible.set(true)" />
       </ng-container>
     </div>

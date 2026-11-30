@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@/core/guard/auth.guard';
-import { permissionGuard } from '@/core/guard/permission.guard';
-import { PERMISSIONS } from '@/core/security/permissions';
+import { roleGuard } from '@/core/guard/role.guard';
+import { ROLES } from '@/core/security/roles';
 
 export const routes: Routes = [
   {
@@ -41,7 +41,7 @@ export const routes: Routes = [
       },
       {
         path: 'users',
-        canActivate: [permissionGuard(PERMISSIONS.USER_READ)],
+        canActivate: [roleGuard(ROLES.SUPERADMIN)],
         loadChildren: () => import('./feature/users/users.routes').then((m) => m.USERS_ROUTES),
       },
       {

@@ -4,9 +4,9 @@ import { finalize } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
-import { PERMISSIONS } from '@/core/security/permissions';
+import { ROLES } from '@/core/security/roles';
 import { PagerComponent } from '@/shared/components/pager/pager.component';
-import { HasPermissionDirective } from '@/shared/directives/has-permission.directive';
+import { HasRoleDirective } from '@/shared/directives/has-role.directive';
 import { ResetPasswordFlowComponent, ResetTarget } from '../../components/reset-password-flow/reset-password-flow.component';
 import { UserCardComponent } from '../../components/user-card/user-card.component';
 import { UserDetailDialogComponent } from '../../components/user-detail-dialog/user-detail-dialog.component';
@@ -25,7 +25,7 @@ const TOAST_LIFE_MS = 3000;
     ButtonModule,
     SkeletonModule,
     PagerComponent,
-    HasPermissionDirective,
+    HasRoleDirective,
     UserCardComponent,
     UserFiltersComponent,
     UserFormDialogComponent,
@@ -43,7 +43,7 @@ export class UsersPageComponent {
 
   protected readonly pageSize = USER_PAGE_SIZE;
   protected readonly skeletonRows = SKELETON_ROWS;
-  protected readonly writePermissions = [PERMISSIONS.USER_WRITE];
+  protected readonly writeRoles = [ROLES.SUPERADMIN];
 
   protected readonly query = signal<UserQuery>({ ...INITIAL_USER_QUERY });
   protected readonly formVisible = signal(false);

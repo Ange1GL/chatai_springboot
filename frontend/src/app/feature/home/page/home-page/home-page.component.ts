@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Permission, PERMISSIONS } from '@/core/security/permissions';
+import { Role, ROLES } from '@/core/security/roles';
 import { SessionService } from '@/core/service/session.service';
 
 const TODAY_FORMAT = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -10,7 +10,7 @@ interface Shortcut {
   description: string;
   icon: string;
   path: string;
-  permissions?: readonly Permission[];
+  roles?: readonly Role[];
 }
 
 interface UpcomingShortcut {
@@ -42,7 +42,7 @@ const SHORTCUTS: Shortcut[] = [
     description: 'Da de alta usuarios y restablece contraseñas.',
     icon: 'pi-id-card',
     path: '/users',
-    permissions: [PERMISSIONS.USER_READ],
+    roles: [ROLES.SUPERADMIN],
   },
 ];
 
@@ -60,7 +60,7 @@ const UPCOMING_SHORTCUTS: UpcomingShortcut[] = [
 export class HomePageComponent {
   protected readonly session = inject(SessionService);
   protected readonly shortcuts = computed(() =>
-    SHORTCUTS.filter((shortcut) => this.session.hasAnyPermission(shortcut.permissions ?? [])),
+    SHORTCUTS.filter((shortcut) => this.session.hasAnyRole(shortcut.roles ?? [])),
   );
   protected readonly upcoming = UPCOMING_SHORTCUTS;
   protected readonly today = TODAY_FORMAT.format(new Date());

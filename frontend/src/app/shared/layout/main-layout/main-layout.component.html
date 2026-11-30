@@ -18,7 +18,7 @@
   </nav>
 
   <div class="flex items-center gap-3">
-    <span class="hidden text-muted-color sm:inline">{{ session.user()?.username }}</span>
+    <span class="hidden text-muted-color sm:inline">{{ session.user()?.fullName }}</span>
     <p-button icon="pi pi-sign-out" label="Salir" severity="secondary" size="small" [rounded]="true" (onClick)="logout()" />
   </div>
 </header>
