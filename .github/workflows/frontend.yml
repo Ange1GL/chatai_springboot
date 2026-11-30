@@ -1,11 +1,10 @@
 name: frontend
 
+# Pull requests run it directly. On main it is called by deploy.yml, which deploys only if it passes.
 on:
-  push:
-    branches: [main]
-    paths: ['frontend/**', 'docker/caddy/**', '.github/workflows/frontend.yml']
   pull_request:
     paths: ['frontend/**', 'docker/caddy/**', '.github/workflows/frontend.yml']
+  workflow_call:
 
 # nothing here needs to write to the repository
 permissions:

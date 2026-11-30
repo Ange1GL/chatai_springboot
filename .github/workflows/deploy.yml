@@ -1,0 +1,82 @@
+name: deploy
+
+# Every push to main: run both CI workflows, and only if they pass update the production server over SSH.
+# Setup (secrets, deploy key): docker/PROD_LIGHTSAIL.txt, section 8.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# nothing here needs to write to the repository
+permissions:
+  contents: read
+
+# one deploy at a time; a newer push waits instead of cutting a running deploy in half
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    uses: ./.github/workflows/backend-java.yml
+
+  frontend:
+    uses: ./.github/workflows/frontend.yml
+
+  deploy:
+    name: deploy to the server
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: prepare the SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          # the server's host key is pinned: a different machine answering on that name is refused
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: update and restart on the server
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "$TARGET_SHA" <<'REMOTE'
+          set -euo pipefail
+          target="$1"
+          cd ~/chatai_springboot
+          previous="$(git rev-parse HEAD)"
+          echo "server at $previous, deploying $target"
+
+          # fast-forward only: refuses (and fails the deploy) if the server's checkout has diverged
+          git fetch --quiet origin main
+          git merge --ff-only "$target"
+
+          cd docker
+          # </dev/null: the script arrives on stdin and a docker command must not swallow the rest of it
+          compose() { docker compose --env-file .env.prod -f compose.prod.yaml "$@" </dev/null; }
+          # the image is built first: if the build fails the running containers are left untouched
+          compose up -d --build
+
+          domain="$(grep '^APP_DOMAIN=' .env.prod | cut -d= -f2-)"
+          for attempt in $(seq 1 30); do
+            if curl -fsS --max-time 5 "https://$domain/actuator/health/readiness" | grep -q '"UP"'; then
+              echo "healthy after attempt $attempt"
+              docker image prune -f >/dev/null
+              exit 0
+            fi
+            sleep 4
+          done
+
+          echo "NOT healthy after the deploy. Last app logs:"
+          compose logs --no-color --tail 80 app
+          echo "To go back: on the server run 'git checkout $previous' in ~/chatai_springboot and 'docker compose --env-file .env.prod -f compose.prod.yaml up -d --build' in docker/"
+          exit 1
+          REMOTE

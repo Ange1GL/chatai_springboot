@@ -133,3 +133,34 @@ caddy  (panel + proxy inverso)
   - No subas .env.prod a git (está en docker/.gitignore).
   - No abras el puerto 5432 en el firewall ni lo publiques en el compose.
   - No pongas "$" en las contraseñas: Docker Compose lo interpreta como variable.
+
+
+8. DESPLIEGUE AUTOMÁTICO (CI/CD con GitHub Actions)
+---------------------------------------------------
+
+  Cada push a main corre .github/workflows/deploy.yml:
+
+    1. Corre los dos CI (backend-java.yml y frontend.yml, llamados como workflows reutilizables).
+    2. Solo si AMBOS pasan, entra al servidor por SSH y ejecuta: git fetch, git merge --ff-only <commit>,
+       docker compose up -d --build, y revisa /actuator/health/readiness (hasta ~2 minutos).
+    3. Si la app no queda sana, el job falla, imprime los últimos logs y la forma de volver al commit anterior.
+
+  Los pull requests (incluidos los de Dependabot) solo corren el CI: nunca despliegan ni ven los secretos.
+  Un deploy a la vez (concurrency); si construir la imagen falla, los contenedores que corren no se tocan.
+  Sin rollback automático a propósito: un "git reset --hard" en el servidor podría borrar cambios locales.
+  Volver atrás a mano:  git checkout <commit anterior>  y  docker compose --env-file .env.prod -f compose.prod.yaml up -d --build
+
+  Secretos (GitHub > Settings > Environments > production, o secretos del repositorio):
+
+    DEPLOY_HOST         aglacita.angelgabriel.link
+    DEPLOY_USER         ubuntu
+    DEPLOY_SSH_KEY      llave PRIVADA exclusiva para desplegar (NO la LightsailDefaultKey)
+    DEPLOY_KNOWN_HOSTS  salida de:  ssh-keyscan -t ed25519 aglacita.angelgabriel.link
+
+  Llave de despliegue: crea una nueva (ssh-keygen -t ed25519 -f deploy_key -N "" -C "github-actions-deploy"),
+  agrega la parte PÚBLICA (deploy_key.pub) a ~/.ssh/authorized_keys del servidor y la PRIVADA solo como secreto.
+  Así, si se filtra, la revocas borrando una línea, sin tocar la llave de la instancia. Borra la copia local de la privada.
+
+  Requisitos en el servidor: el repo en ~/chatai_springboot, en main y sin cambios en archivos rastreados
+  (un archivo sin rastrear como compose.tunnel.yaml no estorba), y docker/.env.prod con APP_DOMAIN.
+  Recomendado: en GitHub, Environments > production > "Required reviewers" si quieres aprobar cada despliegue.
