@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
-import { CustomerListItemDto } from '../../models/customer.dto';
+import { CustomerRow } from '../../models/customer.dto';
 
 const INITIALS_COUNT = 2;
 
@@ -11,10 +11,11 @@ const INITIALS_COUNT = 2;
   templateUrl: './customer-card.component.html',
 })
 export class CustomerCardComponent {
-  readonly customer = input.required<CustomerListItemDto>();
+  readonly customer = input.required<CustomerRow>();
   readonly busy = input(false);
-  readonly blacklistRequested = output<CustomerListItemDto>();
-  readonly unblockRequested = output<CustomerListItemDto>();
+  readonly blockRequested = output<CustomerRow>();
+  readonly unblockRequested = output<CustomerRow>();
+  readonly anonymizeRequested = output<CustomerRow>();
 
   protected readonly initials = computed(() =>
     this.customer()
@@ -24,4 +25,8 @@ export class CustomerCardComponent {
       .map((word) => word[0]?.toUpperCase())
       .join(''),
   );
+
+  /** A blocked customer is unblocked from the blacklist view, where the entry id is known. */
+  protected readonly canUnblock = computed(() => this.customer().blockId !== null);
+  protected readonly canAnonymize = computed(() => this.customer().customerId !== null);
 }

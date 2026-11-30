@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { SearchInputComponent } from '@/shared/components/search-input/search-input.component';
-import { NAME_MAX_LENGTH } from '@/shared/models/customer-input.model';
+import { SEARCH_MAX_LENGTH } from '../../models/customer.dto';
 import { BlacklistFilter } from '../../models/customer-query.model';
 
 interface FilterOption {
@@ -20,10 +20,10 @@ const FILTER_OPTIONS: FilterOption[] = [
   templateUrl: './customer-filters.component.html',
 })
 export class CustomerFiltersComponent {
-  readonly blacklist = input.required<BlacklistFilter>();
+  readonly mode = input.required<BlacklistFilter>();
   readonly searchChange = output<string>();
-  readonly blacklistChange = output<BlacklistFilter>();
+  readonly modeChange = output<BlacklistFilter>();
 
   protected readonly options = FILTER_OPTIONS;
-  protected readonly nameMaxLength = NAME_MAX_LENGTH;
+  protected readonly searchMaxLength = SEARCH_MAX_LENGTH;
 }

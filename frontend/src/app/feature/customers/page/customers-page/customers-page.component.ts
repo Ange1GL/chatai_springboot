@@ -1,166 +1,180 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, finalize } from 'rxjs';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable, finalize, map } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
-import { PagerComponent } from '@/shared/components/pager/pager.component';
 import { ConfirmDialogComponent } from '@/shared/components/confirm-dialog/confirm-dialog.component';
 import { BlacklistDialogComponent } from '../../components/blacklist-dialog/blacklist-dialog.component';
 import { CustomerCardComponent } from '../../components/customer-card/customer-card.component';
 import { CustomerFiltersComponent } from '../../components/customer-filters/customer-filters.component';
-import { CustomerFormDialogComponent } from '@/shared/components/customer-form-dialog/customer-form-dialog.component';
-import { CreateCustomerRequestDto } from '@/shared/models/customer-input.model';
-import { CustomerListItemDto, CustomerPageDto, PAGE_SIZE } from '../../models/customer.dto';
-import { BlacklistFilter, CustomerQuery, INITIAL_FILTERS } from '../../models/customer-query.model';
+import { CustomerRow } from '../../models/customer.dto';
+import { BlacklistFilter, CustomerQuery, INITIAL_QUERY, fromBlockedEntry, fromCustomer } from '../../models/customer-query.model';
 import { CustomersService } from '../../service/customers.service';
 
 const SKELETON_ROWS = [0, 1, 2, 3];
 const TOAST_LIFE_MS = 3000;
 
+interface RowsPage {
+  rows: CustomerRow[];
+  nextCursor: string | null;
+}
+
 @Component({
   selector: 'app-customers-page',
-  imports: [
-    ButtonModule,
-    SkeletonModule,
-    ConfirmDialogComponent,
-    PagerComponent,
-    BlacklistDialogComponent,
-    CustomerCardComponent,
-    CustomerFiltersComponent,
-    CustomerFormDialogComponent,
-  ],
+  imports: [ButtonModule, SkeletonModule, ConfirmDialogComponent, BlacklistDialogComponent, CustomerCardComponent, CustomerFiltersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './customers-page.component.html',
 })
-export class CustomersPageComponent {
+export class CustomersPageComponent implements OnInit {
   private readonly customersService = inject(CustomersService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly pageSize = PAGE_SIZE;
   protected readonly skeletonRows = SKELETON_ROWS;
 
-  protected readonly query = signal<CustomerQuery>({ ...INITIAL_FILTERS, page: 0 });
-  protected readonly formVisible = signal(false);
-  protected readonly blacklistVisible = signal(false);
+  protected readonly query = signal<CustomerQuery>(INITIAL_QUERY);
+  protected readonly rows = signal<CustomerRow[]>([]);
+  protected readonly nextCursor = signal<string | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly failed = signal(false);
+
+  protected readonly blockVisible = signal(false);
   protected readonly unblockVisible = signal(false);
-  protected readonly target = signal<CustomerListItemDto | null>(null);
-  protected readonly creating = signal(false);
-  protected readonly busyId = signal<number | null>(null);
+  protected readonly anonymizeVisible = signal(false);
+  protected readonly target = signal<CustomerRow | null>(null);
+  protected readonly busyKey = signal<string | null>(null);
 
-  private readonly resource = rxResource({
-    params: () => this.query(),
-    stream: ({ params }) => this.customersService.list(params),
-  });
-
-  /** Keeps the last good page on screen while the next one loads, avoiding skeleton flicker. */
-  private readonly page = linkedSignal<CustomerPageDto | undefined, CustomerPageDto | undefined>({
-    source: () => (this.resource.hasValue() ? this.resource.value() : undefined),
-    computation: (value, previous) => value ?? previous?.value,
-  });
-
-  protected readonly loading = this.resource.isLoading;
-  protected readonly failed = computed(() => this.resource.error() !== undefined);
-  protected readonly customers = computed(() => this.page()?.content ?? []);
-  protected readonly totalRecords = computed(() => this.page()?.totalElements ?? 0);
-  protected readonly hasFilters = computed(() => this.query().search !== '' || this.query().blacklist !== 'all');
-  protected readonly totalLabel = computed(() => {
-    const total = this.totalRecords();
-    return total === 1 ? '1 cliente' : `${total} clientes`;
-  });
+  protected readonly hasMore = computed(() => this.nextCursor() !== null);
+  protected readonly hasFilters = computed(() => this.query().search !== '' || this.query().mode !== 'all');
   protected readonly unblockMessage = computed(
     () => `¿Quitar a ${this.target()?.name ?? 'este cliente'} de la lista negra? Podrá volver a reservar citas.`,
   );
+  protected readonly anonymizeMessage = computed(
+    () =>
+      `Se borrarán el nombre, el teléfono y los chats de ${this.target()?.name ?? 'este cliente'}. Su historial de citas se conserva sin datos personales. No se puede deshacer.`,
+  );
+
+  /** Responses of an older query are ignored: only the latest request may fill the list. */
+  private requestId = 0;
+
+  ngOnInit(): void {
+    this.load(false);
+  }
 
   protected setSearch(search: string): void {
-    this.query.update((query) => ({ ...query, search, page: 0 }));
+    this.query.update((query) => ({ ...query, search }));
+    this.load(false);
   }
 
-  protected setBlacklist(blacklist: BlacklistFilter): void {
-    this.query.update((query) => ({ ...query, blacklist, page: 0 }));
+  protected setMode(mode: BlacklistFilter): void {
+    this.query.update((query) => ({ ...query, mode, search: '' }));
+    this.load(false);
   }
 
-  protected changePage(page: number): void {
-    this.query.update((query) => ({ ...query, page }));
+  protected loadMore(): void {
+    this.load(true);
   }
 
   protected reload(): void {
-    this.resource.reload();
+    this.load(false);
   }
 
-  protected create(request: CreateCustomerRequestDto): void {
-    this.creating.set(true);
-    this.customersService
-      .create(request)
-      .pipe(
-        finalize(() => this.creating.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (customer) => {
-          this.formVisible.set(false);
-          this.toast(`${customer.name} guardado`);
-          this.reload();
-        },
-        // errorInterceptor already shows the toast; keep the dialog open so the user can retry.
-        error: () => undefined,
-      });
-  }
-
-  protected askBlacklist(customer: CustomerListItemDto): void {
+  protected askBlock(customer: CustomerRow): void {
     this.target.set(customer);
-    this.blacklistVisible.set(true);
+    this.blockVisible.set(true);
   }
 
-  protected askUnblock(customer: CustomerListItemDto): void {
+  protected askUnblock(customer: CustomerRow): void {
     this.target.set(customer);
     this.unblockVisible.set(true);
   }
 
-  protected blacklist(reason: string | null): void {
+  protected askAnonymize(customer: CustomerRow): void {
+    this.target.set(customer);
+    this.anonymizeVisible.set(true);
+  }
+
+  protected block(reason: string): void {
     this.mutate(
-      (id) => this.customersService.blacklist(id, reason),
-      this.blacklistVisible,
+      (customer) => this.customersService.block({ phone: customer.phone, name: customer.name, reason }).pipe(map(() => undefined)),
+      this.blockVisible,
       (name) => `${name} agregado a la lista negra`,
     );
   }
 
   protected unblock(): void {
     this.mutate(
-      (id) => this.customersService.removeFromBlacklist(id),
+      (customer) => (customer.blockId === null ? null : this.customersService.unblock(customer.blockId)),
       this.unblockVisible,
       (name) => `${name} quitado de la lista negra`,
     );
   }
 
+  protected anonymize(): void {
+    this.mutate(
+      (customer) => (customer.customerId === null ? null : this.customersService.anonymize(customer.customerId).pipe(map(() => undefined))),
+      this.anonymizeVisible,
+      () => 'Datos personales borrados',
+    );
+  }
+
+  private load(append: boolean): void {
+    const { search, mode } = this.query();
+    const cursor = append ? this.nextCursor() : null;
+    const id = ++this.requestId;
+    this.loading.set(true);
+    this.failed.set(false);
+    this.fetch(mode, search, cursor)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => {
+          if (id !== this.requestId) {
+            return;
+          }
+          this.rows.update((current) => (append ? [...current, ...page.rows] : page.rows));
+          this.nextCursor.set(page.nextCursor);
+          this.loading.set(false);
+        },
+        error: () => {
+          if (id === this.requestId) {
+            this.failed.set(true);
+            this.loading.set(false);
+          }
+        },
+      });
+  }
+
+  private fetch(mode: BlacklistFilter, search: string, cursor: string | null): Observable<RowsPage> {
+    return mode === 'blacklisted'
+      ? this.customersService.blocked(cursor).pipe(map((page) => ({ rows: page.items.map(fromBlockedEntry), nextCursor: page.nextCursor })))
+      : this.customersService.list(search, cursor).pipe(map((page) => ({ rows: page.items.map(fromCustomer), nextCursor: page.nextCursor })));
+  }
+
   private mutate(
-    request: (id: number) => Observable<void>,
+    request: (customer: CustomerRow) => Observable<void> | null,
     dialog: { set(open: boolean): void },
     successMessage: (name: string) => string,
   ): void {
     const customer = this.target();
-    if (!customer || this.busyId() !== null) {
+    const call = customer ? request(customer) : null;
+    if (!customer || !call || this.busyKey() !== null) {
       return;
     }
-    this.busyId.set(customer.id);
-    request(customer.id)
+    this.busyKey.set(customer.key);
+    call
       .pipe(
-        finalize(() => this.busyId.set(null)),
+        finalize(() => this.busyKey.set(null)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: () => {
           dialog.set(false);
-          this.toast(successMessage(customer.name));
+          this.messages.add({ severity: 'success', summary: 'Listo', detail: successMessage(customer.name), life: TOAST_LIFE_MS });
           this.reload();
         },
         // errorInterceptor already shows the toast; keep the dialog open so the user can retry.
         error: () => undefined,
       });
-  }
-
-  private toast(detail: string): void {
-    this.messages.add({ severity: 'success', summary: 'Listo', detail, life: TOAST_LIFE_MS });
   }
 }

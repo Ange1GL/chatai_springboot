@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { CustomersService } from './customers.service';
 
-const URL = `${environment.apiBaseUrl}/api/customers`;
+const ADMIN_URL = `${environment.apiBaseUrl}/api/admin`;
 
 describe('CustomersService', () => {
   let service: CustomersService;
@@ -18,44 +18,52 @@ describe('CustomersService', () => {
 
   afterEach(() => http.verify());
 
-  it('sends a text search as the name filter', () => {
-    service.list({ search: 'Ana', blacklist: 'all', page: 2 }).subscribe();
+  it('asks the first page without cursor or search', () => {
+    service.list('', null).subscribe();
 
-    const req = http.expectOne((r) => r.url === URL);
-    expect(req.request.params.get('name')).toBe('Ana');
-    expect(req.request.params.has('phone')).toBe(false);
-    expect(req.request.params.has('blacklisted')).toBe(false);
-    expect(req.request.params.get('page')).toBe('2');
-    req.flush({ content: [], page: 2, size: 10, totalElements: 0, totalPages: 0 });
+    const req = http.expectOne((r) => r.url === `${ADMIN_URL}/customers`);
+    expect(req.request.params.get('limit')).toBe('20');
+    expect(req.request.params.has('cursor')).toBe(false);
+    expect(req.request.params.has('q')).toBe(false);
+    req.flush({ items: [], nextCursor: null });
   });
 
-  it('sends a numeric search as the phone filter and the blacklist flag', () => {
-    service.list({ search: '555 12', blacklist: 'blacklisted', page: 0 }).subscribe();
+  it('sends the search as q and continues from the cursor', () => {
+    service.list('Ana', '123456789').subscribe();
 
-    const req = http.expectOne((r) => r.url === URL);
-    expect(req.request.params.get('phone')).toBe('555 12');
-    expect(req.request.params.has('name')).toBe(false);
-    expect(req.request.params.get('blacklisted')).toBe('true');
-    req.flush({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
+    const req = http.expectOne((r) => r.url === `${ADMIN_URL}/customers`);
+    expect(req.request.params.get('q')).toBe('Ana');
+    expect(req.request.params.get('cursor')).toBe('123456789');
+    req.flush({ items: [], nextCursor: null });
   });
 
-  it('posts the blacklist reason only when provided', () => {
-    service.blacklist(7, 'No se presentó').subscribe();
-    const withReason = http.expectOne(`${URL}/7/blacklist`);
-    expect(withReason.request.method).toBe('POST');
-    expect(withReason.request.body).toEqual({ reason: 'No se presentó' });
-    withReason.flush(null);
+  it('lists the blocked numbers with the same cursor', () => {
+    service.blocked('88888888').subscribe();
 
-    service.blacklist(7, null).subscribe();
-    const withoutReason = http.expectOne(`${URL}/7/blacklist`);
-    expect(withoutReason.request.body).toEqual({});
-    withoutReason.flush(null);
+    const req = http.expectOne((r) => r.url === `${ADMIN_URL}/blacklist`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('cursor')).toBe('88888888');
+    req.flush({ items: [], nextCursor: null });
   });
 
-  it('removes a customer from the blacklist with DELETE', () => {
-    service.removeFromBlacklist(7).subscribe();
-    const req = http.expectOne(`${URL}/7/blacklist`);
+  it('blocks by phone with the reason', () => {
+    service.block({ phone: '5215512345678', name: 'Ana', reason: 'No se presentó' }).subscribe();
+
+    const req = http.expectOne(`${ADMIN_URL}/blacklist`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ phone: '5215512345678', name: 'Ana', reason: 'No se presentó' });
+  });
+
+  it('unblocks by the blacklist entry id', () => {
+    service.unblock(7).subscribe();
+
+    const req = http.expectOne(`${ADMIN_URL}/blacklist/7`);
     expect(req.request.method).toBe('DELETE');
-    req.flush(null);
+  });
+
+  it('anonymizes a customer with a POST', () => {
+    service.anonymize(3).subscribe();
+
+    expect(http.expectOne(`${ADMIN_URL}/customers/3/anonymize`).request.method).toBe('POST');
   });
 });

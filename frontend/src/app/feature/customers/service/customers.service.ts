@@ -3,43 +3,42 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { SKIP_LOADER } from '@/core/interceptor/loader.interceptor';
-import { CreateCustomerRequestDto } from '@/shared/models/customer-input.model';
-import { CustomerDto, CustomerPageDto, PAGE_SIZE } from '../models/customer.dto';
-import { CustomerQuery, toSearchParams } from '../models/customer-query.model';
+import { BlockedEntryDto, BlockedPageDto, BlockRequestDto, CustomerDto, CustomersPageDto, PAGE_LIMIT } from '../models/customer.dto';
 
 // Every caller renders its own loading state (skeletons, button spinners).
 const ownLoading = () => new HttpContext().set(SKIP_LOADER, true);
 
+const ADMIN_URL = `${environment.apiBaseUrl}/api/admin`;
+
+const pageParams = (cursor: string | null): HttpParams => {
+  const params = new HttpParams().set('limit', PAGE_LIMIT);
+  return cursor ? params.set('cursor', cursor) : params;
+};
+
 @Injectable({ providedIn: 'root' })
 export class CustomersService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiBaseUrl}/api/customers`;
 
-  list(query: CustomerQuery): Observable<CustomerPageDto> {
-    let params = new HttpParams().set('page', query.page).set('size', PAGE_SIZE);
-    const { name, phone } = toSearchParams(query.search);
-    if (name) {
-      params = params.set('name', name);
-    }
-    if (phone) {
-      params = params.set('phone', phone);
-    }
-    if (query.blacklist === 'blacklisted') {
-      params = params.set('blacklisted', true);
-    }
-    return this.http.get<CustomerPageDto>(this.url, { params, context: ownLoading() });
+  list(search: string, cursor: string | null): Observable<CustomersPageDto> {
+    const params = search ? pageParams(cursor).set('q', search) : pageParams(cursor);
+    return this.http.get<CustomersPageDto>(`${ADMIN_URL}/customers`, { params, context: ownLoading() });
   }
 
-  /** Idempotent by phone: returns the existing customer when it was already registered. */
-  create(request: CreateCustomerRequestDto): Observable<CustomerDto> {
-    return this.http.post<CustomerDto>(this.url, request, { context: ownLoading() });
+  blocked(cursor: string | null): Observable<BlockedPageDto> {
+    return this.http.get<BlockedPageDto>(`${ADMIN_URL}/blacklist`, { params: pageParams(cursor), context: ownLoading() });
   }
 
-  blacklist(id: number, reason: string | null): Observable<void> {
-    return this.http.post<void>(`${this.url}/${id}/blacklist`, reason ? { reason } : {}, { context: ownLoading() });
+  /** The backend blocks by phone number and cancels the customer's future appointments. */
+  block(request: BlockRequestDto): Observable<BlockedEntryDto> {
+    return this.http.post<BlockedEntryDto>(`${ADMIN_URL}/blacklist`, request, { context: ownLoading() });
   }
 
-  removeFromBlacklist(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.url}/${id}/blacklist`, { context: ownLoading() });
+  unblock(blockId: number): Observable<void> {
+    return this.http.delete<void>(`${ADMIN_URL}/blacklist/${blockId}`, { context: ownLoading() });
+  }
+
+  /** Data removal on the customer's request: name, number and chats are erased, the appointment history stays. */
+  anonymize(customerId: number): Observable<CustomerDto> {
+    return this.http.post<CustomerDto>(`${ADMIN_URL}/customers/${customerId}/anonymize`, {}, { context: ownLoading() });
   }
 }

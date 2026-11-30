@@ -1,24 +1,33 @@
+import { BlockedEntryDto, CustomerDto, CustomerRow } from './customer.dto';
+
 export type BlacklistFilter = 'all' | 'blacklisted';
 
-export interface CustomerFilters {
-  /** Free text typed by the user; routed to `name` or `phone` by `toSearchParams`. */
+export interface CustomerQuery {
+  /** Free text sent as `q` (name or phone); it only applies to the customers list. */
   search: string;
-  blacklist: BlacklistFilter;
+  mode: BlacklistFilter;
 }
 
-export interface CustomerQuery extends CustomerFilters {
-  page: number;
-}
+export const INITIAL_QUERY: CustomerQuery = { search: '', mode: 'all' };
 
-export const INITIAL_FILTERS: CustomerFilters = { search: '', blacklist: 'all' };
+const ANONYMOUS_NAME = 'Sin nombre';
 
-const PHONE_LIKE = /^[+\d\s()-]+$/;
+export const fromCustomer = (customer: CustomerDto): CustomerRow => ({
+  key: `customer-${customer.id}`,
+  name: customer.name,
+  phone: customer.phone,
+  blocked: customer.blocked,
+  blockId: null,
+  customerId: customer.id,
+  reason: null,
+});
 
-/** The API filters name and phone separately; a digits-only input is treated as a phone. */
-export function toSearchParams(search: string): { name?: string; phone?: string } {
-  const term = search.trim();
-  if (!term) {
-    return {};
-  }
-  return PHONE_LIKE.test(term) ? { phone: term } : { name: term };
-}
+export const fromBlockedEntry = (entry: BlockedEntryDto): CustomerRow => ({
+  key: `blocked-${entry.id}`,
+  name: entry.name ?? ANONYMOUS_NAME,
+  phone: entry.phone,
+  blocked: true,
+  blockId: entry.id,
+  customerId: entry.customerId,
+  reason: entry.reason,
+});

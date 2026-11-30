@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, model, output, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { map } from 'rxjs';
 import { TextareaModule } from 'primeng/textarea';
 import { ConfirmDialogComponent } from '@/shared/components/confirm-dialog/confirm-dialog.component';
-import { BLACKLIST_REASON_MAX_LENGTH, CustomerListItemDto } from '../../models/customer.dto';
+import { BLACKLIST_REASON_MAX_LENGTH, CustomerRow } from '../../models/customer.dto';
 
-/** Asks for confirmation (and an optional reason) before blocking a customer. */
+/** Asks for confirmation and the (internal, required) reason before blocking a number. */
 @Component({
   selector: 'app-blacklist-dialog',
   imports: [ReactiveFormsModule, TextareaModule, ConfirmDialogComponent],
@@ -14,18 +14,19 @@ import { BLACKLIST_REASON_MAX_LENGTH, CustomerListItemDto } from '../../models/c
   templateUrl: './blacklist-dialog.component.html',
 })
 export class BlacklistDialogComponent {
-  readonly customer = input<CustomerListItemDto | null>(null);
+  readonly customer = input<CustomerRow | null>(null);
   readonly visible = model(false);
   readonly busy = input(false);
-  /** Trimmed reason, or `null` when left empty. */
-  readonly confirmed = output<string | null>();
+  /** The trimmed reason. */
+  readonly confirmed = output<string>();
 
   protected readonly maxLength = BLACKLIST_REASON_MAX_LENGTH;
   protected readonly reason = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.maxLength(BLACKLIST_REASON_MAX_LENGTH)],
+    validators: [Validators.required, Validators.maxLength(BLACKLIST_REASON_MAX_LENGTH)],
   });
   protected readonly length = toSignal(this.reason.valueChanges.pipe(map((value) => value.length)), { initialValue: 0 });
+  protected readonly blank = toSignal(this.reason.valueChanges.pipe(map((value) => value.trim() === '')), { initialValue: true });
 
   protected readonly message = computed(
     () =>
@@ -35,12 +36,15 @@ export class BlacklistDialogComponent {
   constructor() {
     effect(() => {
       if (!this.visible()) {
-        this.reason.reset();
+        untracked(() => this.reason.reset());
       }
     });
   }
 
   protected confirm(): void {
-    this.confirmed.emit(this.reason.value.trim() || null);
+    const reason = this.reason.value.trim();
+    if (reason) {
+      this.confirmed.emit(reason);
+    }
   }
 }

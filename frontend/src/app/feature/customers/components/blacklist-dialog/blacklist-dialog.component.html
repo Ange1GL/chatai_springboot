@@ -6,11 +6,11 @@
   confirmLabel="Sí, bloquear"
   [message]="message()"
   [busy]="busy()"
-  [confirmDisabled]="reason.invalid"
+  [confirmDisabled]="reason.invalid || blank()"
   (confirmed)="confirm()"
 >
   <div class="flex flex-col gap-2">
-    <label for="blacklist-reason" class="text-sm font-medium">Motivo <span class="text-muted-color">(opcional)</span></label>
+    <label for="blacklist-reason" class="text-sm font-medium">Motivo <span class="text-muted-color">(solo para ti)</span></label>
     <textarea
       pTextarea
       id="blacklist-reason"
