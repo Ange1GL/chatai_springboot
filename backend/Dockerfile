@@ -7,6 +7,8 @@ FROM eclipse-temurin:25-jdk AS build
 WORKDIR /build
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
+# the wrapper loses its executable bit when the repo is checked out from Windows
+RUN chmod +x mvnw
 # dependencies first: this layer is cached until the pom changes
 RUN ./mvnw -B -q dependency:go-offline
 COPY src/ src/
