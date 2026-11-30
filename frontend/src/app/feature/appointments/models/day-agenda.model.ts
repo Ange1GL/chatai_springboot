@@ -1,7 +1,7 @@
 import { CalendarAppointment } from './calendar.model';
 
-/** Groups of the day agenda, in the order they are shown: what is happening, what comes next, then history. */
-export type AgendaSectionId = 'in-progress' | 'upcoming' | 'finished' | 'cancelled';
+/** Groups of the day agenda, in the order they are shown: what needs closing, what is happening, what comes next, then history. */
+export type AgendaSectionId = 'to-close' | 'in-progress' | 'upcoming' | 'finished' | 'cancelled';
 
 export interface AgendaSection {
   id: AgendaSectionId;

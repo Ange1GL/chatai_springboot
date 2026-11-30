@@ -2,61 +2,93 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { AgendaDto, AppointmentDto, AppointmentsRange } from '../models/appointment.dto';
 import { AppointmentsService } from './appointments.service';
 
+const ADMIN_URL = `${environment.apiBaseUrl}/api/admin`;
+
+const appointment = (id: number): AppointmentDto => ({
+  id,
+  status: 'CONFIRMED',
+  startsAt: '2026-10-20T15:00:00Z',
+  endsAt: '2026-10-20T16:00:00Z',
+  expiresAt: null,
+  serviceCode: 'HAIRCUT',
+  serviceName: 'Corte',
+  price: 100,
+  currency: 'MXN',
+  durationMinutes: 60,
+  customerId: 1,
+  customerName: 'Ana',
+  customerPhone: '5215512345678',
+  cancelReason: null,
+  cancelNote: null,
+});
+
+const agenda = (...ids: number[]): AgendaDto => ({
+  timeZone: 'America/Mexico_City',
+  days: [{ date: '2026-10-20', hours: null, appointments: ids.map(appointment), blocks: [], counts: {} }],
+});
+
 describe('AppointmentsService', () => {
-  it('requests one appointment by id', () => {
+  let http: HttpTestingController;
+  let service: AppointmentsService;
+
+  beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    const http = TestBed.inject(HttpTestingController);
+    http = TestBed.inject(HttpTestingController);
+    service = TestBed.inject(AppointmentsService);
+  });
 
-    TestBed.inject(AppointmentsService).findById(7).subscribe();
+  afterEach(() => http.verify());
 
-    const req = http.expectOne(`${environment.apiBaseUrl}/api/appointments/7`);
+  it('asks the agenda with calendar days, the last one included', () => {
+    let result: AppointmentsRange | undefined;
+    service.findByDateRange(new Date(2026, 9, 19), new Date(2026, 9, 26)).subscribe((range) => (result = range));
+
+    const req = http.expectOne((r) => r.url === `${ADMIN_URL}/agenda`);
     expect(req.request.method).toBe('GET');
-    req.flush({});
-    http.verify();
+    expect(req.request.params.get('from')).toBe('2026-10-19');
+    expect(req.request.params.get('to')).toBe('2026-10-25');
+    req.flush(agenda(1, 2));
+
+    expect(result?.timeZone).toBe('America/Mexico_City');
+    expect(result?.appointments.map((a) => a.id)).toEqual([1, 2]);
   });
 
-  it('posts a new appointment to the collection', () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    const http = TestBed.inject(HttpTestingController);
-    const body = { customerId: 1, priceCatalogId: 2, startTime: '2026-10-20T09:00:00', endTime: '2026-10-20T10:00:00' };
+  it('joins the pieces when the range is longer than the 31 days the agenda allows', () => {
+    let result: AppointmentsRange | undefined;
+    service.findByDateRange(new Date(2026, 9, 1), new Date(2026, 10, 12)).subscribe((range) => (result = range));
 
-    TestBed.inject(AppointmentsService).create(body).subscribe();
+    const requests = http.match((r) => r.url === `${ADMIN_URL}/agenda`);
+    expect(requests.map((r) => [r.request.params.get('from'), r.request.params.get('to')])).toEqual([
+      ['2026-10-01', '2026-10-31'],
+      ['2026-11-01', '2026-11-11'],
+    ]);
+    requests[0]?.flush(agenda(1));
+    requests[1]?.flush(agenda(2));
 
-    const req = http.expectOne(`${environment.apiBaseUrl}/api/appointments`);
+    expect(result?.appointments.map((a) => a.id)).toEqual([1, 2]);
+  });
+
+  it('completes and marks no-show with POSTs to their actions', () => {
+    service.complete(4).subscribe();
+    service.noShow(5).subscribe();
+
+    expect(http.expectOne(`${ADMIN_URL}/appointments/4/complete`).request.method).toBe('POST');
+    expect(http.expectOne(`${ADMIN_URL}/appointments/5/no-show`).request.method).toBe('POST');
+  });
+
+  it('cancels with the reason and the note', () => {
+    service.cancel(9, { reason: 'PERSONAL', note: 'Me enfermé' }).subscribe();
+
+    const req = http.expectOne(`${ADMIN_URL}/appointments/9/cancel`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual(body);
-    req.flush({});
-    http.verify();
+    expect(req.request.body).toEqual({ reason: 'PERSONAL', note: 'Me enfermé' });
   });
 
-  it('cancels an appointment with a POST to its cancel action', () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    const http = TestBed.inject(HttpTestingController);
-
-    TestBed.inject(AppointmentsService).cancel(9).subscribe();
-
-    const req = http.expectOne(`${environment.apiBaseUrl}/api/appointments/9/cancel`);
-    expect(req.request.method).toBe('POST');
-    req.flush({});
-    http.verify();
-  });
-
-  it('requests the range with local ISO params and no trailing Z', () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    const http = TestBed.inject(HttpTestingController);
-    let result: unknown;
-
-    TestBed.inject(AppointmentsService)
-      .findByDateRange(new Date(2026, 9, 5), new Date(2026, 9, 12))
-      .subscribe((appointments) => (result = appointments));
-
-    const req = http.expectOne((r) => r.url === `${environment.apiBaseUrl}/api/appointments`);
-    expect(req.request.params.get('from')).toBe('2026-10-05T00:00:00');
-    expect(req.request.params.get('to')).toBe('2026-10-12T00:00:00');
-    req.flush([]);
-    expect(result).toEqual([]);
-    http.verify();
+  it('lists the cancellation reasons', () => {
+    service.cancellationReasons().subscribe();
+    expect(http.expectOne(`${ADMIN_URL}/cancellation-reasons`).request.method).toBe('GET');
   });
 });

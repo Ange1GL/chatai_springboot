@@ -1,0 +1,43 @@
+<app-confirm-dialog
+  [(visible)]="visible"
+  header="Cancelar cita"
+  icon="pi-exclamation-triangle"
+  severity="danger"
+  confirmLabel="Sí, cancelar cita"
+  cancelLabel="Volver"
+  [message]="message()"
+  [busy]="busy()"
+  (confirmed)="confirm()"
+>
+  <form [formGroup]="form" class="flex flex-col gap-4" novalidate>
+    <div class="flex flex-col gap-2">
+      <label for="cancel-reason" class="text-sm font-medium">Motivo</label>
+      <p-select
+        inputId="cancel-reason"
+        formControlName="reason"
+        [options]="reasons.value() ?? []"
+        optionLabel="label"
+        optionValue="code"
+        placeholder="Elige un motivo"
+        [loading]="reasons.isLoading()"
+        appendTo="body"
+        styleClass="w-full"
+      />
+      @if (form.controls.reason.touched && form.controls.reason.hasError('required')) {
+        <small class="text-red-500">El motivo es obligatorio.</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="cancel-note" class="text-sm font-medium">Nota (opcional, solo para ti)</label>
+      <textarea
+        pTextarea
+        id="cancel-note"
+        formControlName="note"
+        rows="3"
+        [maxlength]="noteMaxLength"
+        class="w-full"
+      ></textarea>
+    </div>
+  </form>
+</app-confirm-dialog>

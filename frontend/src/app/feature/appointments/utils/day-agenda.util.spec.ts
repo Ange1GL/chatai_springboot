@@ -18,7 +18,7 @@ function appointment(name: string, status: DisplayStatus, startHour: number, end
 const names = (appointments: CalendarAppointment[]): string[] => appointments.map((a) => a.customerName);
 
 describe('buildAgendaSections', () => {
-  it('shows in progress, then upcoming, then finished, then cancelled', () => {
+  it('shows to close, in progress, upcoming, finished and cancelled, in that order', () => {
     const sections = buildAgendaSections([
       appointment('cancelada', 'cancelled', 12),
       appointment('terminada', 'finished', 9),

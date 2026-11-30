@@ -27,27 +27,29 @@
         <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-stopwatch" aria-hidden="true"></i>Duración</dt>
         <dd class="m-0 font-medium">{{ duration() }}</dd>
         <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-tag" aria-hidden="true"></i>Servicio</dt>
-        <dd class="m-0 font-medium">
-          @if (full(); as detail) {
-            {{ detail.serviceLabel }}
-          } @else if (loading()) {
-            <p-skeleton width="8rem" height="1rem" />
-          } @else {
-            <span class="text-muted-color">No disponible</span>
-          }
-        </dd>
+        <dd class="m-0 font-medium">{{ item.source.serviceName }}</dd>
         <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-wallet" aria-hidden="true"></i>Precio</dt>
         <dd class="m-0 font-semibold tabular-nums text-primary">
-          @if (full(); as detail) {
-            {{ detail.price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
-          } @else if (loading()) {
-            <p-skeleton width="4rem" height="1rem" />
-          } @else {
-            <span class="font-normal text-muted-color">No disponible</span>
-          }
+          {{ item.source.price | currency: item.source.currency : 'symbol-narrow' : '1.0-0' }}
         </dd>
+        <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-phone" aria-hidden="true"></i>Teléfono</dt>
+        <dd class="m-0 font-medium tabular-nums">{{ item.source.customerPhone }}</dd>
+        @if (item.source.cancelReason) {
+          <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-info-circle" aria-hidden="true"></i>Motivo</dt>
+          <dd class="m-0 font-medium">{{ item.source.cancelReason }}</dd>
+        }
+        @if (item.source.cancelNote) {
+          <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-comment" aria-hidden="true"></i>Nota</dt>
+          <dd class="m-0">{{ item.source.cancelNote }}</dd>
+        }
       </dl>
 
+      @if (closable()) {
+        <div class="grid grid-cols-2 gap-2">
+          <p-button label="Completada" icon="pi pi-check" [fluid]="true" (onClick)="completeRequested.emit(item)" />
+          <p-button label="No asistió" icon="pi pi-user-minus" severity="secondary" [fluid]="true" (onClick)="noShowRequested.emit(item)" />
+        </div>
+      }
       @if (cancellable()) {
         <p-button
           label="Cancelar cita"

@@ -1,35 +1,59 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { forkJoin, map, Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { SKIP_LOADER } from '@/core/interceptor/loader.interceptor';
-import { AppointmentDto, CreateAppointmentRequestDto } from '../models/appointment.dto';
-import { toLocalIso } from '../utils/calendar-date.util';
+import {
+  AgendaDto,
+  AppointmentDto,
+  AppointmentsRange,
+  CancelAppointmentRequestDto,
+  CancellationReasonDto,
+} from '../models/appointment.dto';
+import { addDays, dateKey, splitRange } from '../utils/calendar-date.util';
+
+const ADMIN_URL = `${environment.apiBaseUrl}/api/admin`;
+
+// Callers render their own skeletons, so the full-screen loader stays out of period navigation.
+const ownLoading = () => new HttpContext().set(SKIP_LOADER, true);
 
 @Injectable({ providedIn: 'root' })
 export class AppointmentsService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiBaseUrl}/api/appointments`;
 
-  /** Full detail of one appointment, including its service and price. */
-  findById(id: number): Observable<AppointmentDto> {
-    return this.http.get<AppointmentDto>(`${this.url}/${id}`, { context: new HttpContext().set(SKIP_LOADER, true) });
+  /**
+   * Appointments of the half-open range [from, to). The agenda covers at most 31 days per call and a month grid shows up to 42,
+   * so long ranges are asked in pieces and joined. Dates are the shop's calendar days.
+   */
+  findByDateRange(from: Date, to: Date): Observable<AppointmentsRange> {
+    const requests = splitRange(from, to).map((piece) => {
+      const params = new HttpParams().set('from', dateKey(piece.from)).set('to', dateKey(addDays(piece.to, -1)));
+      return this.http.get<AgendaDto>(`${ADMIN_URL}/agenda`, { params, context: ownLoading() });
+    });
+    return forkJoin(requests).pipe(
+      map((agendas) => ({
+        timeZone: agendas[0]?.timeZone ?? '',
+        appointments: agendas.flatMap((agenda) => agenda.days.flatMap((day) => day.appointments)),
+      })),
+    );
   }
 
-  /** Books an appointment; the backend rejects overlaps, past times and blacklisted customers (409/400). */
-  create(request: CreateAppointmentRequestDto): Observable<AppointmentDto> {
-    return this.http.post<AppointmentDto>(this.url, request, { context: new HttpContext().set(SKIP_LOADER, true) });
+  /** Only once the appointment has started. */
+  complete(id: number): Observable<AppointmentDto> {
+    return this.http.post<AppointmentDto>(`${ADMIN_URL}/appointments/${id}/complete`, null, { context: ownLoading() });
   }
 
-  /** Cancels an appointment (not a delete: it stays listed as cancelled). Returns the updated appointment. */
-  cancel(id: number): Observable<AppointmentDto> {
-    return this.http.post<AppointmentDto>(`${this.url}/${id}/cancel`, {}, { context: new HttpContext().set(SKIP_LOADER, true) });
+  /** Only once the appointment has started. */
+  noShow(id: number): Observable<AppointmentDto> {
+    return this.http.post<AppointmentDto>(`${ADMIN_URL}/appointments/${id}/no-show`, null, { context: ownLoading() });
   }
 
-  /** Appointments of the authenticated user in the half-open range [from, to). */
-  findByDateRange(from: Date, to: Date): Observable<AppointmentDto[]> {
-    const params = new HttpParams().set('from', toLocalIso(from)).set('to', toLocalIso(to));
-    // Callers render their own skeletons, so the full-screen loader stays out of period navigation.
-    return this.http.get<AppointmentDto[]>(this.url, { params, context: new HttpContext().set(SKIP_LOADER, true) });
+  /** The shop always says why; the customer is not messaged. */
+  cancel(id: number, request: CancelAppointmentRequestDto): Observable<AppointmentDto> {
+    return this.http.post<AppointmentDto>(`${ADMIN_URL}/appointments/${id}/cancel`, request, { context: ownLoading() });
+  }
+
+  cancellationReasons(): Observable<CancellationReasonDto[]> {
+    return this.http.get<CancellationReasonDto[]>(`${ADMIN_URL}/cancellation-reasons`, { context: ownLoading() });
   }
 }

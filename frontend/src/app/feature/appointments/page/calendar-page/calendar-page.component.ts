@@ -1,20 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, Observable } from 'rxjs';
 import { MessageService } from 'primeng/api';
-import { NEW_APPOINTMENT_QUERY_PARAM } from '@/shared/navigation/appointment-links';
 import { ConfirmDialogComponent } from '@/shared/components/confirm-dialog/confirm-dialog.component';
 import { ButtonModule } from 'primeng/button';
 import { AppointmentDetailComponent } from '../../components/appointment-detail/appointment-detail.component';
-import { AppointmentFormDialogComponent } from '../../components/appointment-form-dialog/appointment-form-dialog.component';
+import { CancelAppointmentDialogComponent } from '../../components/cancel-appointment-dialog/cancel-appointment-dialog.component';
 import { CalendarToolbarComponent } from '../../components/calendar-toolbar/calendar-toolbar.component';
 import { DayAgendaComponent } from '../../components/day-agenda/day-agenda.component';
 import { MonthGridComponent } from '../../components/month-grid/month-grid.component';
 import { WeekStripComponent } from '../../components/week-strip/week-strip.component';
-import { AppointmentDto, CreateAppointmentRequestDto } from '../../models/appointment.dto';
+import { CancelAppointmentRequestDto } from '../../models/appointment.dto';
 import { CalendarAppointment, CalendarView, DateRange } from '../../models/calendar.model';
 import { AppointmentsService } from '../../service/appointments.service';
+import { browserTimeZone, toWallClock } from '../../utils/shop-time.util';
 import {
   buildMonthGrid,
   buildWeek,
@@ -32,6 +31,8 @@ const CLOCK_REFRESH_MS = 60_000;
 const SWIPE_MIN_DISTANCE_PX = 60;
 const SWIPE_MAX_VERTICAL_DRIFT_PX = 50;
 
+type CloseAction = 'complete' | 'no-show';
+
 const sameRange = (a: DateRange, b: DateRange): boolean =>
   a.from.getTime() === b.from.getTime() && a.to.getTime() === b.to.getTime();
 
@@ -44,7 +45,7 @@ const sameRange = (a: DateRange, b: DateRange): boolean =>
     WeekStripComponent,
     DayAgendaComponent,
     AppointmentDetailComponent,
-    AppointmentFormDialogComponent,
+    CancelAppointmentDialogComponent,
     ConfirmDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,19 +55,24 @@ export class CalendarPageComponent {
   private readonly appointmentsService = inject(AppointmentsService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
 
-  protected readonly formVisible = signal(false);
-  protected readonly creating = signal(false);
   protected readonly cancelVisible = signal(false);
-  protected readonly cancelling = signal(false);
   protected readonly cancelTarget = signal<CalendarAppointment | null>(null);
-  protected readonly cancelMessage = computed(() => {
-    const target = this.cancelTarget();
-    return target
-      ? `Se cancelará la cita de ${target.customerName} del ${formatLongDay(target.start)} a las ${formatTime(target.start)}. Esta acción no se puede deshacer.`
-      : '';
+  protected readonly closeVisible = signal(false);
+  protected readonly closeAction = signal<CloseAction | null>(null);
+  protected readonly closeTarget = signal<CalendarAppointment | null>(null);
+  /** True while any action (cancel, complete, no-show) is waiting for the backend. */
+  protected readonly acting = signal(false);
+  protected readonly closeMessage = computed(() => {
+    const target = this.closeTarget();
+    const action = this.closeAction();
+    if (!target || !action) {
+      return '';
+    }
+    const when = `${formatLongDay(target.start)} a las ${formatTime(target.start)}`;
+    return action === 'complete'
+      ? `Se marcará como completada la cita de ${target.customerName} del ${when}.`
+      : `Se marcará que ${target.customerName} no asistió a la cita del ${when}.`;
   });
   protected readonly view = signal<CalendarView>('month');
   protected readonly selectedDate = signal(startOfDay(new Date()));
@@ -74,6 +80,7 @@ export class CalendarPageComponent {
   protected readonly detailVisible = signal(false);
 
   private readonly now = signal(new Date());
+  private readonly timeZone = signal(browserTimeZone());
   private swipeStart: { x: number; y: number } | null = null;
 
   /** Only changes when the visible period changes, so picking a day inside it never refetches. */
@@ -85,7 +92,13 @@ export class CalendarPageComponent {
   });
 
   constructor() {
-    this.openFormFromLink();
+    // the agenda tells which zone the shop lives in; until then the browser zone is used
+    effect(() => {
+      const zone = this.resource.value()?.timeZone;
+      if (zone) {
+        this.timeZone.set(zone);
+      }
+    });
     const clock = setInterval(() => this.now.set(new Date()), CLOCK_REFRESH_MS);
     this.destroyRef.onDestroy(() => clearInterval(clock));
   }
@@ -99,7 +112,9 @@ export class CalendarPageComponent {
 
   protected readonly groups = computed(() => {
     const now = this.now();
-    return groupByDay((this.resource.value() ?? []).map((dto) => toCalendarAppointment(dto, now)));
+    const timeZone = this.timeZone();
+    const wallNow = toWallClock(now, timeZone);
+    return groupByDay((this.resource.value()?.appointments ?? []).map((dto) => toCalendarAppointment(dto, timeZone, wallNow)));
   });
   protected readonly dayAppointments = computed(() => this.groups().get(dateKey(this.selectedDate())) ?? []);
 
@@ -129,71 +144,49 @@ export class CalendarPageComponent {
     this.cancelVisible.set(true);
   }
 
-  protected confirmCancel(): void {
+  protected confirmCancel(request: CancelAppointmentRequestDto): void {
     const target = this.cancelTarget();
     if (!target) {
       return;
     }
-    this.cancelling.set(true);
-    this.appointmentsService
-      .cancel(target.id)
+    this.run(this.appointmentsService.cancel(target.id, request), 'Cita cancelada', target.customerName, () => this.cancelVisible.set(false));
+  }
+
+  protected askClose(appointment: CalendarAppointment, action: CloseAction): void {
+    this.closeTarget.set(appointment);
+    this.closeAction.set(action);
+    this.closeVisible.set(true);
+  }
+
+  protected confirmClose(): void {
+    const target = this.closeTarget();
+    const action = this.closeAction();
+    if (!target || !action) {
+      return;
+    }
+    const call = action === 'complete' ? this.appointmentsService.complete(target.id) : this.appointmentsService.noShow(target.id);
+    const summary = action === 'complete' ? 'Cita completada' : 'Marcada como no asistió';
+    this.run(call, summary, target.customerName, () => this.closeVisible.set(false));
+  }
+
+  /** Runs one action on an appointment; on success closes its dialog and the drawer, shows a toast and reloads the agenda. */
+  private run(call: Observable<unknown>, summary: string, detail: string, closeDialog: () => void): void {
+    this.acting.set(true);
+    call
       .pipe(
-        finalize(() => this.cancelling.set(false)),
+        finalize(() => this.acting.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: () => {
-          this.cancelVisible.set(false);
+          closeDialog();
           this.detailVisible.set(false);
-          this.messages.add({ severity: 'success', summary: 'Cita cancelada', detail: target.customerName });
+          this.messages.add({ severity: 'success', summary, detail });
           this.resource.reload();
         },
         // errorInterceptor already shows the toast; keep the dialog open so the user can retry.
         error: () => undefined,
       });
-  }
-
-  /** `?nueva=true` (e.g. from the assistant's fallback) opens the form once and is then removed from the URL. */
-  private openFormFromLink(): void {
-    if (!this.route.snapshot.queryParamMap.has(NEW_APPOINTMENT_QUERY_PARAM)) {
-      return;
-    }
-    this.formVisible.set(true);
-    void this.router.navigate([], {
-      queryParams: { [NEW_APPOINTMENT_QUERY_PARAM]: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
-  }
-
-  protected openForm(): void {
-    this.formVisible.set(true);
-  }
-
-  protected create(request: CreateAppointmentRequestDto): void {
-    this.creating.set(true);
-    this.appointmentsService
-      .create(request)
-      .pipe(
-        finalize(() => this.creating.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (appointment) => this.onCreated(appointment),
-        // errorInterceptor already shows the toast; keep the dialog open so the user can adjust and retry.
-        error: () => undefined,
-      });
-  }
-
-  /** Jumps to the booked day so the new appointment is visible; refetches only if that day was already on screen. */
-  private onCreated(appointment: AppointmentDto): void {
-    this.formVisible.set(false);
-    this.messages.add({ severity: 'success', summary: 'Cita agendada', detail: `${appointment.customerName} · ${appointment.serviceLabel}` });
-    const before = this.range();
-    this.selectDay(new Date(appointment.startTime));
-    if (sameRange(before, this.range())) {
-      this.resource.reload();
-    }
   }
 
   protected retry(): void {

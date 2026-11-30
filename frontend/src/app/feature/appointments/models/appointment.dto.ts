@@ -1,27 +1,58 @@
-/** Mirrors the backend AppointmentResponse record. Dates are local date-times without offset. */
+import { DayHoursDto, TimeBlockDto } from '@/shared/models/schedule.dto';
+
+/** Backend AppointmentStatus: HELD -> CONFIRMED | EXPIRED; CONFIRMED -> CANCELLED | COMPLETED | NO_SHOW. */
+export type AppointmentStatus = 'HELD' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'NO_SHOW' | 'EXPIRED';
+
+/** Mirrors the backend AppointmentResponse record. Instants are UTC; the agenda carries the shop time zone. */
 export interface AppointmentDto {
   id: number;
-  startTime: string;
-  endTime: string;
+  status: AppointmentStatus;
+  startsAt: string;
+  endsAt: string;
+  expiresAt: string | null;
+  serviceCode: string;
+  serviceName: string;
+  price: number;
+  currency: string;
+  durationMinutes: number;
   customerId: number;
   customerName: string;
-  status: string;
-  statusId: number;
-  priceCatalogId: number;
-  serviceLabel: string;
-  price: number;
+  customerPhone: string;
+  cancelReason: string | null;
+  cancelNote: string | null;
 }
 
-/** Mirrors CreateAppointmentRequest. Dates are `YYYY-MM-DDTHH:mm:ss` in local time, no offset. */
-export interface CreateAppointmentRequestDto {
-  customerId: number;
-  startTime: string;
-  endTime: string;
-  priceCatalogId: number;
+/** One day of the agenda, already grouped by the shop's calendar day. */
+export interface AgendaDayDto {
+  date: string;
+  hours: DayHoursDto | null;
+  appointments: AppointmentDto[];
+  blocks: TimeBlockDto[];
+  counts: Record<string, number>;
 }
 
-/** Persisted statuses (backend StatusAppointment). */
-export const AppointmentStatusId = {
-  Reserved: 1,
-  Cancelled: 2,
-} as const;
+/** Mirrors the backend AgendaResponse record. */
+export interface AgendaDto {
+  timeZone: string;
+  days: AgendaDayDto[];
+}
+
+/** The appointments of a range plus the zone their instants must be read in. */
+export interface AppointmentsRange {
+  timeZone: string;
+  appointments: AppointmentDto[];
+}
+
+/** One choice of the cancellation list (backend CancellationReasonResponse). */
+export interface CancellationReasonDto {
+  code: string;
+  label: string;
+}
+
+/** Mirrors CancelAppointmentRequest: the reason is mandatory, the note is internal and optional. */
+export interface CancelAppointmentRequestDto {
+  reason: string;
+  note?: string;
+}
+
+export const CANCEL_NOTE_MAX_LENGTH = 500;

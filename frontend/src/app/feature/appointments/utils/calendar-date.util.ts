@@ -1,10 +1,13 @@
-import { AppointmentDto, AppointmentStatusId } from '../models/appointment.dto';
+import { AppointmentDto, AppointmentStatus } from '../models/appointment.dto';
 import { CalendarAppointment, CalendarView, DateRange, DisplayStatus } from '../models/calendar.model';
+import { toWallClock } from './shop-time.util';
 
 export const DAYS_IN_WEEK = 7;
 const MONDAY_OFFSET_SUNDAY = 6;
 const PAD_LENGTH = 2;
 const MS_PER_DAY = 86_400_000;
+/** The backend agenda answers at most 31 days per request. */
+export const MAX_AGENDA_DAYS = 31;
 
 const pad = (value: number): string => String(value).padStart(PAD_LENGTH, '0');
 
@@ -38,10 +41,6 @@ export const isSameMonth = (a: Date, b: Date): boolean =>
 export const dateKey = (date: Date): string =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-/** `YYYY-MM-DDTHH:mm:ss` in local time, no `Z`: the API works with offset-less LocalDateTime. */
-export const toLocalIso = (date: Date): string =>
-  `${dateKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-
 export const buildWeek = (anchor: Date): Date[] => {
   const first = startOfWeek(anchor);
   return Array.from({ length: DAYS_IN_WEEK }, (_, index) => addDays(first, index));
@@ -65,20 +64,44 @@ export const rangeFor = (view: CalendarView, anchor: Date): DateRange => {
 export const shiftPeriod = (view: CalendarView, anchor: Date, direction: 1 | -1): Date =>
   view === 'month' ? addMonths(anchor, direction) : addDays(anchor, direction * DAYS_IN_WEEK);
 
-export const displayStatus = (dto: Pick<AppointmentDto, 'statusId'>, start: Date, end: Date, now: Date): DisplayStatus => {
-  if (dto.statusId === AppointmentStatusId.Cancelled) {
-    return 'cancelled';
+/**
+ * What the owner sees. Only HELD and CONFIRMED depend on the clock: before the start they are reserved, between start and end in progress,
+ * and after the end they wait for the owner to close them (completed or no-show). The rest are final.
+ */
+export const displayStatus = (status: AppointmentStatus, start: Date, end: Date, now: Date): DisplayStatus => {
+  switch (status) {
+    case 'CANCELLED':
+    case 'EXPIRED':
+      return 'cancelled';
+    case 'COMPLETED':
+      return 'finished';
+    case 'NO_SHOW':
+      return 'no-show';
+    default:
+      if (now >= end) {
+        return 'to-close';
+      }
+      return now >= start ? 'in-progress' : 'reserved';
   }
-  if (now >= end) {
-    return 'finished';
-  }
-  return now >= start ? 'in-progress' : 'reserved';
 };
 
-export const toCalendarAppointment = (dto: AppointmentDto, now: Date): CalendarAppointment => {
-  const start = new Date(dto.startTime);
-  const end = new Date(dto.endTime);
-  return { id: dto.id, start, end, customerName: dto.customerName, status: displayStatus(dto, start, end, now), source: dto };
+/** `wallNow` and the instants of the dto are both read in the shop zone, so they are comparable. */
+export const toCalendarAppointment = (dto: AppointmentDto, timeZone: string, wallNow: Date): CalendarAppointment => {
+  const start = toWallClock(dto.startsAt, timeZone);
+  const end = toWallClock(dto.endsAt, timeZone);
+  return { id: dto.id, start, end, customerName: dto.customerName, status: displayStatus(dto.status, start, end, wallNow), source: dto };
+};
+
+/** Cuts [from, to) into pieces of at most `maxDays` days, so each one fits in a single agenda request. */
+export const splitRange = (from: Date, to: Date, maxDays = MAX_AGENDA_DAYS): DateRange[] => {
+  const pieces: DateRange[] = [];
+  let cursor = from;
+  while (cursor < to) {
+    const end = addDays(cursor, maxDays);
+    pieces.push({ from: cursor, to: end < to ? end : to });
+    cursor = end;
+  }
+  return pieces;
 };
 
 /** Groups by the day the appointment starts, each group sorted chronologically. */

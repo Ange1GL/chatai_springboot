@@ -1,27 +1,37 @@
-import { AppointmentDto } from '../models/appointment.dto';
+import { AppointmentDto, AppointmentStatus } from '../models/appointment.dto';
 import {
   addMonths,
   buildMonthGrid,
   dateKey,
+  displayStatus,
   groupByDay,
   rangeFor,
+  splitRange,
   startOfWeek,
   toCalendarAppointment,
-  toLocalIso,
 } from './calendar-date.util';
 
-const dto = (id: number, startTime: string, endTime: string, statusId = 1): AppointmentDto => ({
+const dto = (id: number, startsAt: string, endsAt: string, status: AppointmentStatus = 'CONFIRMED'): AppointmentDto => ({
   id,
-  startTime,
-  endTime,
+  status,
+  startsAt,
+  endsAt,
+  expiresAt: null,
+  serviceCode: 'HAIRCUT',
+  serviceName: 'Corte básico',
+  price: 60,
+  currency: 'MXN',
+  durationMinutes: 60,
   customerId: 1,
   customerName: 'Ana',
-  status: statusId === 1 ? 'RESERVED' : 'CANCELLED',
-  statusId,
-  priceCatalogId: 1,
-  serviceLabel: 'Corte básico',
-  price: 60,
+  customerPhone: '5215512345678',
+  cancelReason: null,
+  cancelNote: null,
 });
+
+/** The shop zone has no daylight saving (UTC-6), so a local 10:00 is 16:00Z. */
+const TZ = 'America/Mexico_City';
+const at = (hour: number): string => `2026-10-04T${String(hour + 6).padStart(2, '0')}:00:00Z`;
 
 describe('calendar-date.util', () => {
   it('starts weeks on Monday, including Sundays', () => {
@@ -42,8 +52,8 @@ describe('calendar-date.util', () => {
 
   it('uses a half-open range ending at the midnight after the last visible day', () => {
     const { from, to } = rangeFor('week', new Date(2026, 9, 7));
-    expect(toLocalIso(from)).toBe('2026-10-05T00:00:00');
-    expect(toLocalIso(to)).toBe('2026-10-12T00:00:00');
+    expect(dateKey(from)).toBe('2026-10-05');
+    expect(dateKey(to)).toBe('2026-10-12');
   });
 
   it('clamps the day when moving months and crosses years', () => {
@@ -51,24 +61,42 @@ describe('calendar-date.util', () => {
     expect(dateKey(addMonths(new Date(2026, 11, 15), 1))).toBe('2027-01-15');
   });
 
-  it('formats local ISO without a timezone suffix', () => {
-    expect(toLocalIso(new Date(2026, 0, 5, 9, 3, 7))).toBe('2026-01-05T09:03:07');
-  });
-
   it('derives the display status from the clock', () => {
     const now = new Date(2026, 9, 4, 10, 30);
-    expect(toCalendarAppointment(dto(1, '2026-10-04T11:00:00', '2026-10-04T12:00:00'), now).status).toBe('reserved');
-    expect(toCalendarAppointment(dto(2, '2026-10-04T10:00:00', '2026-10-04T11:00:00'), now).status).toBe('in-progress');
-    expect(toCalendarAppointment(dto(3, '2026-10-04T08:00:00', '2026-10-04T09:00:00'), now).status).toBe('finished');
-    expect(toCalendarAppointment(dto(4, '2026-10-04T11:00:00', '2026-10-04T12:00:00', 2), now).status).toBe('cancelled');
+    const status = (id: number, from: number, to: number, persisted: AppointmentStatus = 'CONFIRMED') =>
+      toCalendarAppointment(dto(id, at(from), at(to), persisted), TZ, now).status;
+    expect(status(1, 11, 12)).toBe('reserved');
+    expect(status(2, 10, 11)).toBe('in-progress');
+    expect(status(3, 8, 9)).toBe('to-close');
+    expect(status(4, 8, 9, 'COMPLETED')).toBe('finished');
+    expect(status(5, 8, 9, 'NO_SHOW')).toBe('no-show');
+    expect(status(6, 11, 12, 'CANCELLED')).toBe('cancelled');
+    expect(status(7, 11, 12, 'EXPIRED')).toBe('cancelled');
+  });
+
+  it('only lets the clock change the open statuses', () => {
+    const start = new Date(2026, 9, 4, 8);
+    const end = new Date(2026, 9, 4, 9);
+    const later = new Date(2026, 9, 4, 18);
+    expect(displayStatus('COMPLETED', start, end, later)).toBe('finished');
+    expect(displayStatus('HELD', start, end, later)).toBe('to-close');
+  });
+
+  it('splits a long range into pieces of at most 31 days', () => {
+    const pieces = splitRange(new Date(2026, 9, 1), new Date(2026, 10, 12));
+    expect(pieces.map((p) => [dateKey(p.from), dateKey(p.to)])).toEqual([
+      ['2026-10-01', '2026-11-01'],
+      ['2026-11-01', '2026-11-12'],
+    ]);
+    expect(splitRange(new Date(2026, 9, 1), new Date(2026, 9, 8)).length).toBe(1);
   });
 
   it('groups by start day sorted by time', () => {
     const now = new Date(2026, 9, 4);
     const groups = groupByDay([
-      toCalendarAppointment(dto(1, '2026-10-04T15:00:00', '2026-10-04T16:00:00'), now),
-      toCalendarAppointment(dto(2, '2026-10-04T09:00:00', '2026-10-04T10:00:00'), now),
-      toCalendarAppointment(dto(3, '2026-10-05T09:00:00', '2026-10-05T10:00:00'), now),
+      toCalendarAppointment(dto(1, '2026-10-04T21:00:00Z', '2026-10-04T22:00:00Z'), TZ, now),
+      toCalendarAppointment(dto(2, '2026-10-04T15:00:00Z', '2026-10-04T16:00:00Z'), TZ, now),
+      toCalendarAppointment(dto(3, '2026-10-05T15:00:00Z', '2026-10-05T16:00:00Z'), TZ, now),
     ]);
     expect(groups.get('2026-10-04')?.map((a) => a.id)).toEqual([2, 1]);
     expect(groups.get('2026-10-05')?.length).toBe(1);

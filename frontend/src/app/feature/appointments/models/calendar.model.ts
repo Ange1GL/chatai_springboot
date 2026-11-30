@@ -2,8 +2,8 @@ import { AppointmentDto } from './appointment.dto';
 
 export type CalendarView = 'month' | 'week';
 
-/** `in-progress` and `finished` are not persisted: they are derived from the clock. */
-export type DisplayStatus = 'reserved' | 'in-progress' | 'finished' | 'cancelled';
+/** `in-progress` and `to-close` are not persisted: they come from the clock (an open appointment past its end waits to be closed). */
+export type DisplayStatus = 'reserved' | 'in-progress' | 'to-close' | 'finished' | 'no-show' | 'cancelled';
 
 /** Half-open range [from, to), matching the backend contract. */
 export interface DateRange {

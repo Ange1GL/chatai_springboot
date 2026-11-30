@@ -8,10 +8,6 @@
     (viewChange)="changeView($event)"
   />
 
-  <div class="flex justify-end">
-    <p-button label="Nueva cita" icon="pi pi-plus" (onClick)="openForm()" />
-  </div>
-
   @if (failed()) {
     <div
       class="flex items-center justify-between gap-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"
@@ -58,18 +54,23 @@
   </div>
 </div>
 
-<app-appointment-detail [appointment]="detail()" [(visible)]="detailVisible" (cancelRequested)="askCancel($event)" />
-
-<app-confirm-dialog
-  [(visible)]="cancelVisible"
-  header="Cancelar cita"
-  icon="pi-exclamation-triangle"
-  severity="danger"
-  confirmLabel="Sí, cancelar cita"
-  cancelLabel="Volver"
-  [message]="cancelMessage()"
-  [busy]="cancelling()"
-  (confirmed)="confirmCancel()"
+<app-appointment-detail
+  [appointment]="detail()"
+  [(visible)]="detailVisible"
+  (cancelRequested)="askCancel($event)"
+  (completeRequested)="askClose($event, 'complete')"
+  (noShowRequested)="askClose($event, 'no-show')"
 />
 
-<app-appointment-form-dialog [(visible)]="formVisible" [day]="selectedDate()" [saving]="creating()" (submitted)="create($event)" />
+<app-cancel-appointment-dialog [(visible)]="cancelVisible" [appointment]="cancelTarget()" [busy]="acting()" (submitted)="confirmCancel($event)" />
+
+<app-confirm-dialog
+  [(visible)]="closeVisible"
+  [header]="closeAction() === 'complete' ? 'Completar cita' : 'Marcar no asistió'"
+  icon="pi-question-circle"
+  confirmLabel="Confirmar"
+  cancelLabel="Volver"
+  [message]="closeMessage()"
+  [busy]="acting()"
+  (confirmed)="confirmClose()"
+/>
