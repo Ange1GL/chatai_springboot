@@ -91,4 +91,26 @@ describe('AppointmentsService', () => {
     service.cancellationReasons().subscribe();
     expect(http.expectOne(`${ADMIN_URL}/cancellation-reasons`).request.method).toBe('GET');
   });
+
+  it('books with phone, name, service and the chosen instant', () => {
+    const body = { phone: '55 1234 5678', name: 'Ana', serviceCode: 'HAIRCUT', startsAt: '2026-11-30T16:00:00Z' };
+    service.create(body).subscribe();
+
+    const req = http.expectOne(`${ADMIN_URL}/appointments`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(body);
+  });
+
+  it('asks the free starts of one service on one day', () => {
+    service.availability('2026-11-30', 'HAIRCUT').subscribe();
+
+    const req = http.expectOne((r) => r.url === `${ADMIN_URL}/availability`);
+    expect(req.request.params.get('date')).toBe('2026-11-30');
+    expect(req.request.params.get('service')).toBe('HAIRCUT');
+  });
+
+  it('lists the services for the booking form', () => {
+    service.services().subscribe();
+    expect(http.expectOne(`${ADMIN_URL}/services`).request.method).toBe('GET');
+  });
 });

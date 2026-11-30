@@ -1,0 +1,105 @@
+<p-dialog
+  [(visible)]="visible"
+  header="Nueva cita"
+  [modal]="true"
+  [draggable]="false"
+  [closable]="!saving()"
+  [closeOnEscape]="!saving()"
+  [style]="{ width: '28rem', maxWidth: '94vw' }"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4" novalidate>
+    <div class="flex flex-col gap-2">
+      <label for="new-appointment-phone" class="text-sm font-medium">Teléfono del cliente</label>
+      <input
+        pInputText
+        id="new-appointment-phone"
+        type="tel"
+        formControlName="phone"
+        autocomplete="off"
+        placeholder="55 1234 5678"
+        [attr.maxlength]="phoneMaxLength"
+        [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid"
+      />
+      @if (form.controls.phone.touched && form.controls.phone.invalid) {
+        <small class="text-red-500">Escribe un teléfono válido (de 8 a 15 dígitos).</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="new-appointment-name" class="text-sm font-medium">Nombre</label>
+      <input
+        pInputText
+        id="new-appointment-name"
+        formControlName="name"
+        autocomplete="off"
+        [attr.maxlength]="nameMaxLength"
+        [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+      />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        <small class="text-red-500">El nombre es obligatorio.</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="new-appointment-service" class="text-sm font-medium">Servicio</label>
+      <p-select
+        inputId="new-appointment-service"
+        formControlName="serviceCode"
+        [options]="serviceOptions()"
+        optionLabel="label"
+        optionValue="code"
+        placeholder="Elige un servicio"
+        [loading]="servicesLoading()"
+        appendTo="body"
+        styleClass="w-full"
+      />
+      @if (form.controls.serviceCode.touched && form.controls.serviceCode.invalid) {
+        <small class="text-red-500">Elige un servicio.</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="new-appointment-date" class="text-sm font-medium">Día</label>
+      <input pInputText id="new-appointment-date" type="date" formControlName="date" />
+    </div>
+
+    <div class="flex flex-col gap-2" role="group" aria-labelledby="new-appointment-slots-label">
+      <span id="new-appointment-slots-label" class="text-sm font-medium">Hora</span>
+      @if (!askedForSlots()) {
+        <p class="m-0 text-sm text-muted-color">Elige un servicio y un día para ver los horarios libres.</p>
+      } @else if (slotsLoading()) {
+        <p-skeleton height="2.5rem" borderRadius="1rem" />
+      } @else if (slotsFailed()) {
+        <p class="m-0 text-sm text-red-500" role="alert">No se pudieron cargar los horarios.</p>
+      } @else if (slots().length === 0) {
+        <p class="m-0 text-sm text-muted-color">No hay horarios libres ese día.</p>
+      } @else {
+        <div class="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
+          @for (slot of slots(); track slot.startsAt) {
+            <button
+              type="button"
+              class="cursor-pointer rounded-full border px-3 py-1.5 text-sm font-medium tabular-nums transition"
+              [class]="
+                startsAt() === slot.startsAt
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-surface text-color hover:bg-surface-100 dark:hover:bg-surface-800'
+              "
+              [attr.aria-pressed]="startsAt() === slot.startsAt"
+              (click)="pickSlot(slot.startsAt)"
+            >
+              {{ slot.time }}
+            </button>
+          }
+        </div>
+      }
+      @if (form.controls.startsAt.touched && form.controls.startsAt.invalid && askedForSlots() && slots().length > 0) {
+        <small class="text-red-500">Elige una hora.</small>
+      }
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2">
+      <p-button label="Cancelar" severity="secondary" [text]="true" [disabled]="saving()" (onClick)="visible.set(false)" />
+      <p-button type="submit" label="Agendar" icon="pi pi-check" [loading]="saving()" />
+    </div>
+  </form>
+</p-dialog>

@@ -24,6 +24,7 @@ export class CalendarToolbarComponent {
   readonly next = output<void>();
   readonly today = output<void>();
   readonly viewChange = output<CalendarView>();
+  readonly create = output<void>();
 
   protected readonly viewOptions = VIEW_OPTIONS;
 }

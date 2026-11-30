@@ -1,6 +1,6 @@
 # Plan: integrar el frontend (`frontend/`) con el backend Java
 
-Estado: **Fases 0, 1, 2a (agenda y cierre/cancelación de citas) y 2b (clientes y lista negra) 2c (servicios) y 2d (Mi negocio: horario, bloqueos y perfil), probadas en navegador salvo completar y marcar "No asistió", hechas** (2026-11-29); resumen del día en Inicio y fases 3 a 5 pendientes. Fecha del análisis: 2026-11-29.
+Estado: **Fases 0, 1, 2 y 3 hechas** (2026-11-29), probadas en navegador salvo completar y marcar "No asistió"; faltan el resumen del día en Inicio y las fases 4 y 5. Fecha del análisis: 2026-11-29.
 
 ## 1. Punto de partida
 
@@ -75,9 +75,10 @@ Además: `frontend/` **no está en git** (aparece como `??`), la carpeta no tien
 - **Perfil de la tienda**: pantalla nueva.
 - Inicio (`home`): resumen del día con la agenda de hoy.
 
-### Fase 3: decisión sobre "crear"
+### Fase 3: crear citas desde el panel (hecha, opción A)
 - Opción A: agregar al backend `POST /admin/appointments` (reutiliza `BookingService` con `customerId` nulo, con disponibilidad de `/admin/availability`) y alta de cliente por teléfono.
 - Opción B: quitar el formulario de alta del frontend; las citas solo nacen por WhatsApp.
+- Resultado: `POST /admin/appointments` (cliente por teléfono y nombre, reserva y confirma en una transacción con las reglas del bot) y botón "Nueva cita" en el calendario con los horarios libres de `/admin/availability`. Probado en navegador. Sin crear clientes sueltos: el cliente nace con su primera cita.
 
 ### Fase 4: superadmin
 - **Usuarios**: lista por cursor, crear con contraseña temporal, activar o desactivar, restablecer contraseña.

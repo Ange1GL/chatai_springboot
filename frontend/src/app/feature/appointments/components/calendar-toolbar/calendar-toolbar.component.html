@@ -4,6 +4,14 @@
       {{ title() }}
     </h1>
     <div class="flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        class="mr-1 inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-linear-to-r from-primary-500 to-primary-700 px-4 text-sm font-semibold text-white shadow transition hover:opacity-90"
+        aria-label="Nueva cita"
+        (click)="create.emit()"
+      >
+        <i class="pi pi-plus" aria-hidden="true"></i><span class="hidden sm:inline">Nueva cita</span>
+      </button>
       <button type="button" class="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted-color transition hover:bg-surface-100 dark:hover:bg-surface-800" aria-label="Anterior" (click)="previous.emit()">
         <i class="pi pi-chevron-left" aria-hidden="true"></i>
       </button>

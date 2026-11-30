@@ -7,8 +7,11 @@ import {
   AgendaDto,
   AppointmentDto,
   AppointmentsRange,
+  AvailabilityDto,
+  BookableServiceDto,
   CancelAppointmentRequestDto,
   CancellationReasonDto,
+  CreateAppointmentRequestDto,
 } from '../models/appointment.dto';
 import { addDays, dateKey, splitRange } from '../utils/calendar-date.util';
 
@@ -55,5 +58,21 @@ export class AppointmentsService {
 
   cancellationReasons(): Observable<CancellationReasonDto[]> {
     return this.http.get<CancellationReasonDto[]>(`${ADMIN_URL}/cancellation-reasons`, { context: ownLoading() });
+  }
+
+  /** The shop books for a customer who came in or called: the slot is held and confirmed at once. */
+  create(request: CreateAppointmentRequestDto): Observable<AppointmentDto> {
+    return this.http.post<AppointmentDto>(`${ADMIN_URL}/appointments`, request, { context: ownLoading() });
+  }
+
+  /** Every service, the inactive ones included: the form only offers the active ones. */
+  services(): Observable<BookableServiceDto[]> {
+    return this.http.get<BookableServiceDto[]>(`${ADMIN_URL}/services`, { context: ownLoading() });
+  }
+
+  /** The free starts of one service on one shop day (`YYYY-MM-DD`). */
+  availability(date: string, serviceCode: string): Observable<AvailabilityDto> {
+    const params = new HttpParams().set('date', date).set('service', serviceCode);
+    return this.http.get<AvailabilityDto>(`${ADMIN_URL}/availability`, { params, context: ownLoading() });
   }
 }

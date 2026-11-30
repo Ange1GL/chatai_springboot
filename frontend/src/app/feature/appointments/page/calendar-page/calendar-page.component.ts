@@ -5,6 +5,7 @@ import { MessageService } from 'primeng/api';
 import { ConfirmDialogComponent } from '@/shared/components/confirm-dialog/confirm-dialog.component';
 import { ButtonModule } from 'primeng/button';
 import { AppointmentDetailComponent } from '../../components/appointment-detail/appointment-detail.component';
+import { NewAppointmentDialogComponent, NewAppointmentSubmission } from '../../components/new-appointment-dialog/new-appointment-dialog.component';
 import { CancelAppointmentDialogComponent } from '../../components/cancel-appointment-dialog/cancel-appointment-dialog.component';
 import { CalendarToolbarComponent } from '../../components/calendar-toolbar/calendar-toolbar.component';
 import { DayAgendaComponent } from '../../components/day-agenda/day-agenda.component';
@@ -46,6 +47,7 @@ const sameRange = (a: DateRange, b: DateRange): boolean =>
     DayAgendaComponent,
     AppointmentDetailComponent,
     CancelAppointmentDialogComponent,
+    NewAppointmentDialogComponent,
     ConfirmDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +58,7 @@ export class CalendarPageComponent {
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly newVisible = signal(false);
   protected readonly cancelVisible = signal(false);
   protected readonly cancelTarget = signal<CalendarAppointment | null>(null);
   protected readonly closeVisible = signal(false);
@@ -137,6 +140,13 @@ export class CalendarPageComponent {
   protected openDetail(appointment: CalendarAppointment): void {
     this.detail.set(appointment);
     this.detailVisible.set(true);
+  }
+
+  protected createAppointment({ request, day }: NewAppointmentSubmission): void {
+    this.run(this.appointmentsService.create(request), 'Cita agendada', request.name, () => {
+      this.newVisible.set(false);
+      this.selectedDate.set(startOfDay(day));
+    });
   }
 
   protected askCancel(appointment: CalendarAppointment): void {

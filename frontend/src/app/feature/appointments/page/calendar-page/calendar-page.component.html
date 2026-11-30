@@ -6,6 +6,7 @@
     (next)="shift(1)"
     (today)="goToToday()"
     (viewChange)="changeView($event)"
+    (create)="newVisible.set(true)"
   />
 
   @if (failed()) {
@@ -61,6 +62,8 @@
   (completeRequested)="askClose($event, 'complete')"
   (noShowRequested)="askClose($event, 'no-show')"
 />
+
+<app-new-appointment-dialog [(visible)]="newVisible" [initialDate]="selectedDate()" [saving]="acting()" (submitted)="createAppointment($event)" />
 
 <app-cancel-appointment-dialog [(visible)]="cancelVisible" [appointment]="cancelTarget()" [busy]="acting()" (submitted)="confirmCancel($event)" />
 
