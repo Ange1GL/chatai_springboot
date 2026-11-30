@@ -60,6 +60,16 @@ class WebhookParserTest {
     }
 
     @Test
+    void keepsMetasRawTypeAndTheMessageAnsweredForDiagnosis() {
+        var parsed = parse(webhook("""
+                {"id":"wamid.20","from":"5215512345678","type":"reaction","reaction":{"emoji":"x"}},
+                {"id":"wamid.21","from":"5215512345678","type":"interactive","context":{"id":"wamid.OLD"},"interactive":{"type":"list_reply","list_reply":{"id":"menu:mine","title":"Mis citas"}}}
+                """), "1234567890");
+        assertThat(parsed.messages()).extracting(IncomingMessage::rawType).containsExactly("reaction", "interactive");
+        assertThat(parsed.messages()).extracting(IncomingMessage::contextId).containsExactly(null, "wamid.OLD");
+    }
+
+    @Test
     void messagesForAnotherPhoneNumberOfTheSameAppAreSkippedAndCounted() {
         var parsed = parse(webhook("{\"id\":\"wamid.5\",\"from\":\"5215512345678\",\"type\":\"text\",\"text\":{\"body\":\"hola\"}}"), "999999");
         assertThat(parsed.messages()).isEmpty();

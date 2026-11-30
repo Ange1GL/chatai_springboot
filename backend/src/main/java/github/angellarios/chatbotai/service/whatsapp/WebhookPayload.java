@@ -36,7 +36,12 @@ public record WebhookPayload(String object, List<Entry> entry) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Message(String id, String from, String timestamp, String type, Text text, Interactive interactive) {
+    public record Message(String id, String from, String timestamp, String type, Text text, Interactive interactive, Context context) {
+    }
+
+    /** Present when the customer answered a specific earlier message: {@code id} is that message's wamid. */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Context(String id) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

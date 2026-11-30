@@ -9,6 +9,9 @@ import github.angellarios.chatbotai.service.whatsapp.WebhookParser;
 import github.angellarios.chatbotai.service.whatsapp.WebhookPayload;
 import github.angellarios.chatbotai.util.PhoneNumbers;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -26,6 +29,7 @@ import org.springframework.stereotype.Service;
 public class WhatsAppIngress {
 
     private static final Logger log = LoggerFactory.getLogger(WhatsAppIngress.class);
+    private static final long UNKNOWN_AGE = -1;
 
     private final MessageDeduplicator deduplicator;
     private final BlacklistService blacklist;
@@ -53,9 +57,26 @@ public class WhatsAppIngress {
         }
     }
 
+    /** Seconds between when the customer sent the message and now; a large value means a delayed or replayed delivery. */
+    private long ageSeconds(IncomingMessage message) {
+        if (message.sentAt() == null) {
+            return UNKNOWN_AGE;
+        }
+        try {
+            return Duration.between(Instant.parse(message.sentAt()), clock.instant()).toSeconds();
+        } catch (DateTimeParseException e) {
+            return UNKNOWN_AGE;
+        }
+    }
+
     private void handleMessage(IncomingMessage message) {
         // metadata only, like the reference project: never the text, and the number masked
-        log.info("WhatsApp message received id={} type={} from={}", message.waMessageId(), message.kind(), PhoneNumbers.mask(message.from()));
+        // Enough to explain WHY the bot answered, with no content: the kind, Meta's raw type, which of OUR reply ids was tapped,
+        // the wamid of the earlier message answered (an old list?), how old the message is, and only the LENGTH of a text.
+        log.info("WhatsApp message received id={} type={} rawType={} replyId={} contextId={} ageSeconds={} textLength={} from={}",
+                message.waMessageId(), message.kind(), message.rawType(), message.replyId(), message.contextId(), ageSeconds(message),
+                message.kind() == IncomingMessage.Kind.TEXT && message.text() != null ? message.text().length() : null,
+                PhoneNumbers.mask(message.from()));
         if (!deduplicator.markIfNew(message.waMessageId())) {
             log.info("WhatsApp message ignored: already processed id={}", message.waMessageId());
             return; // RN-25: already seen

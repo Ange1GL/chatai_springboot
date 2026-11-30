@@ -49,20 +49,22 @@ public final class WebhookParser {
 
     private static IncomingMessage normalize(WebhookPayload.Message raw, String profileName, Instant now) {
         String sentAt = sentAt(raw.timestamp(), now);
+        String contextId = raw.context() == null ? null : raw.context().id();
         if ("text".equals(raw.type()) && raw.text() != null && raw.text().body() != null) {
-            return new IncomingMessage(raw.id(), raw.from(), profileName, sentAt, IncomingMessage.Kind.TEXT, raw.text().body(), null);
+            return new IncomingMessage(raw.id(), raw.from(), profileName, sentAt, IncomingMessage.Kind.TEXT, raw.text().body(), null,
+                    raw.type(), contextId);
         }
         if ("interactive".equals(raw.type()) && raw.interactive() != null) {
             if (raw.interactive().buttonReply() != null) {
                 return new IncomingMessage(raw.id(), raw.from(), profileName, sentAt, IncomingMessage.Kind.BUTTON,
-                        raw.interactive().buttonReply().title(), raw.interactive().buttonReply().id());
+                        raw.interactive().buttonReply().title(), raw.interactive().buttonReply().id(), raw.type(), contextId);
             }
             if (raw.interactive().listReply() != null) {
                 return new IncomingMessage(raw.id(), raw.from(), profileName, sentAt, IncomingMessage.Kind.LIST,
-                        raw.interactive().listReply().title(), raw.interactive().listReply().id());
+                        raw.interactive().listReply().title(), raw.interactive().listReply().id(), raw.type(), contextId);
             }
         }
-        return new IncomingMessage(raw.id(), raw.from(), profileName, sentAt, IncomingMessage.Kind.OTHER, null, null);
+        return new IncomingMessage(raw.id(), raw.from(), profileName, sentAt, IncomingMessage.Kind.OTHER, null, null, raw.type(), contextId);
     }
 
     private static String profileName(WebhookPayload.Value value, String from) {
