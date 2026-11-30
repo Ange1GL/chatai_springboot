@@ -52,6 +52,8 @@ class ChatbotaiApplicationTests {
 
     @Test
     void shopSettingsIsASingleton() {
+        // the database is shared by every test class and another one may have left the row: start from empty, whatever the order
+        jdbc.update("delete from shop_settings");
         jdbc.update("insert into shop_settings (name) values ('Barbería')");
         org.junit.jupiter.api.Assertions.assertThrows(
                 org.springframework.dao.DataIntegrityViolationException.class,
