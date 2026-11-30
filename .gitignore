@@ -1,0 +1,4 @@
+# IDE files (JetBrains): personal, machine-specific, never shared
+.idea/
+**/.idea/
+*.iml
