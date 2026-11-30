@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { Permission, PERMISSIONS } from '@/core/security/permissions';
 import { SessionService } from '@/core/service/session.service';
-import { PushNotificationsCardComponent } from '@/shared/components/push-notifications-card/push-notifications-card.component';
 
 const TODAY_FORMAT = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -39,14 +38,8 @@ const SHORTCUTS: Shortcut[] = [
     path: '/price-catalog',
   },
   {
-    label: 'Asistente de AI',
-    description: 'Agenda, mueve o cancela citas conversando.',
-    icon: 'pi-sparkles',
-    path: '/assistant',
-  },
-  {
     label: 'Usuarios',
-    description: 'Da de alta usuarios, entrega códigos de acceso y atiende recuperaciones.',
+    description: 'Da de alta usuarios y restablece contraseñas.',
     icon: 'pi-id-card',
     path: '/users',
     permissions: [PERMISSIONS.USER_READ],
@@ -60,7 +53,7 @@ const UPCOMING_SHORTCUTS: UpcomingShortcut[] = [
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, PushNotificationsCardComponent],
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-page.component.html',
 })

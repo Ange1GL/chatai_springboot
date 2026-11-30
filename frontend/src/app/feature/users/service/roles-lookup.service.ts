@@ -11,7 +11,7 @@ const ROLES_LOOKUP_SIZE = 50;
 @Injectable({ providedIn: 'root' })
 export class RolesLookupService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiBaseUrl}/api/v1/roles`;
+  private readonly url = `${environment.apiBaseUrl}/api/roles`;
 
   listActive(): Observable<RoleDto[]> {
     const params = new HttpParams().set('active', true).set('size', ROLES_LOOKUP_SIZE);

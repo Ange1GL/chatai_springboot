@@ -23,7 +23,6 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Calendario', icon: 'pi-calendar', path: '/appointments' },
   { label: 'Clientes', icon: 'pi-users', path: '/customers' },
   { label: 'Precios', icon: 'pi-tag', path: '/price-catalog' },
-  { label: 'Asistente', icon: 'pi-sparkles', path: '/assistant' },
   { label: 'Usuarios', icon: 'pi-id-card', path: '/users', permissions: [PERMISSIONS.USER_READ] },
 ];
 

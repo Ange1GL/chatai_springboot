@@ -40,10 +40,6 @@ export const routes: Routes = [
         loadChildren: () => import('./feature/price-catalog/price-catalog.routes').then((m) => m.PRICE_CATALOG_ROUTES),
       },
       {
-        path: 'assistant',
-        loadChildren: () => import('./feature/assistant/assistant.routes').then((m) => m.ASSISTANT_ROUTES),
-      },
-      {
         path: 'users',
         canActivate: [permissionGuard(PERMISSIONS.USER_READ)],
         loadChildren: () => import('./feature/users/users.routes').then((m) => m.USERS_ROUTES),

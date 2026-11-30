@@ -6,9 +6,9 @@ import { environment } from '../../../environments/environment';
 import { SessionService } from '../service/session.service';
 import { refreshInterceptor } from './refresh.interceptor';
 
-const DATA_URL = `${environment.apiBaseUrl}/api/v1/appointments`;
-const REFRESH_URL = `${environment.apiBaseUrl}/api/v1/auth/refresh`;
-const LOGIN_URL = `${environment.apiBaseUrl}/api/v1/auth/login`;
+const DATA_URL = `${environment.apiBaseUrl}/api/appointments`;
+const REFRESH_URL = `${environment.apiBaseUrl}/api/auth/refresh`;
+const LOGIN_URL = `${environment.apiBaseUrl}/api/auth/login`;
 const USER = { userId: 1, username: 'ana', email: 'ana@test.com', roles: [], permissions: [] };
 const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
 

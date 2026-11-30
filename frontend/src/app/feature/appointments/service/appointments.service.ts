@@ -9,7 +9,7 @@ import { toLocalIso } from '../utils/calendar-date.util';
 @Injectable({ providedIn: 'root' })
 export class AppointmentsService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiBaseUrl}/api/v1/appointments`;
+  private readonly url = `${environment.apiBaseUrl}/api/appointments`;
 
   /** Full detail of one appointment, including its service and price. */
   findById(id: number): Observable<AppointmentDto> {

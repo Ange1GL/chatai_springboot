@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { PriceCatalogService } from './price-catalog.service';
 
-const URL = `${environment.apiBaseUrl}/api/v1/price-catalog`;
+const URL = `${environment.apiBaseUrl}/api/price-catalog`;
 
 describe('PriceCatalogService', () => {
   let service: PriceCatalogService;

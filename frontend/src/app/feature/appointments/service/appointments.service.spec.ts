@@ -11,7 +11,7 @@ describe('AppointmentsService', () => {
 
     TestBed.inject(AppointmentsService).findById(7).subscribe();
 
-    const req = http.expectOne(`${environment.apiBaseUrl}/api/v1/appointments/7`);
+    const req = http.expectOne(`${environment.apiBaseUrl}/api/appointments/7`);
     expect(req.request.method).toBe('GET');
     req.flush({});
     http.verify();
@@ -24,7 +24,7 @@ describe('AppointmentsService', () => {
 
     TestBed.inject(AppointmentsService).create(body).subscribe();
 
-    const req = http.expectOne(`${environment.apiBaseUrl}/api/v1/appointments`);
+    const req = http.expectOne(`${environment.apiBaseUrl}/api/appointments`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(body);
     req.flush({});
@@ -37,7 +37,7 @@ describe('AppointmentsService', () => {
 
     TestBed.inject(AppointmentsService).cancel(9).subscribe();
 
-    const req = http.expectOne(`${environment.apiBaseUrl}/api/v1/appointments/9/cancel`);
+    const req = http.expectOne(`${environment.apiBaseUrl}/api/appointments/9/cancel`);
     expect(req.request.method).toBe('POST');
     req.flush({});
     http.verify();
@@ -52,7 +52,7 @@ describe('AppointmentsService', () => {
       .findByDateRange(new Date(2026, 9, 5), new Date(2026, 9, 12))
       .subscribe((appointments) => (result = appointments));
 
-    const req = http.expectOne((r) => r.url === `${environment.apiBaseUrl}/api/v1/appointments`);
+    const req = http.expectOne((r) => r.url === `${environment.apiBaseUrl}/api/appointments`);
     expect(req.request.params.get('from')).toBe('2026-10-05T00:00:00');
     expect(req.request.params.get('to')).toBe('2026-10-12T00:00:00');
     req.flush([]);

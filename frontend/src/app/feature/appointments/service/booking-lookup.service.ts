@@ -16,7 +16,7 @@ const ownLoading = () => new HttpContext().set(SKIP_LOADER, true);
 @Injectable({ providedIn: 'root' })
 export class BookingLookupService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = `${environment.apiBaseUrl}/api/v1`;
+  private readonly apiUrl = `${environment.apiBaseUrl}/api`;
 
   searchCustomers(term: string): Observable<CustomerOptionDto[]> {
     let params = new HttpParams().set('page', 0).set('size', CUSTOMER_SUGGESTIONS_SIZE);

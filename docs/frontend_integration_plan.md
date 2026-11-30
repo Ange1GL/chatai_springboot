@@ -1,6 +1,6 @@
 # Plan: integrar el frontend (`frontend/`) con el backend Java
 
-Estado: **propuesto, nada implementado**. Fecha del análisis: 2026-11-29.
+Estado: **Fase 0 hecha** (2026-11-29); fases 1 a 5 pendientes. Fecha del análisis: 2026-11-29.
 
 ## 1. Punto de partida
 
@@ -54,7 +54,7 @@ Además: `frontend/` **no está en git** (aparece como `??`), la carpeta no tien
 
 ## 5. Fases (cada una termina con build verde y un commit)
 
-### Fase 0: base limpia
+### Fase 0: base limpia (hecha)
 - Commit del frontend tal cual (línea base) y renombrar de `diamond-ng` al nombre real.
 - Quitar `feature/assistant`, push, registro, verify-code, create-password, recovery, sesiones y solicitudes de recuperación, y sus rutas, specs y menús.
 - `environment*.ts`: `apiBaseUrl` vacío + prefijo `/api`; `proxy.conf.json` para dev; quitar `/v1`.

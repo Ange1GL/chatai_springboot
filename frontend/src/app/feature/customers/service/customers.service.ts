@@ -13,7 +13,7 @@ const ownLoading = () => new HttpContext().set(SKIP_LOADER, true);
 @Injectable({ providedIn: 'root' })
 export class CustomersService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiBaseUrl}/api/v1/customers`;
+  private readonly url = `${environment.apiBaseUrl}/api/customers`;
 
   list(query: CustomerQuery): Observable<CustomerPageDto> {
     let params = new HttpParams().set('page', query.page).set('size', PAGE_SIZE);

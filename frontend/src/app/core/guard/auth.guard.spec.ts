@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 import { SessionService } from '../service/session.service';
 import { authGuard } from './auth.guard';
 
-const REFRESH_URL = `${environment.apiBaseUrl}/api/v1/auth/refresh`;
+const REFRESH_URL = `${environment.apiBaseUrl}/api/auth/refresh`;
 const USER = { userId: 1, username: 'ana', email: 'ana@test.com', roles: [], permissions: [] };
 
 describe('authGuard', () => {

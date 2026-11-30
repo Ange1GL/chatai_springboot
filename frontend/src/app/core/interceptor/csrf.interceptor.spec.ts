@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { csrfInterceptor } from './csrf.interceptor';
 
 const API = environment.apiBaseUrl;
-const SEED_URL = `${API}/api/v1/auth/csrf`;
+const SEED_URL = `${API}/api/auth/csrf`;
 const HEADER = 'X-XSRF-TOKEN';
 
 describe('csrfInterceptor', () => {
@@ -30,23 +30,23 @@ describe('csrfInterceptor', () => {
 
   it('adds the header to cross-origin API mutations when the cookie exists', () => {
     token = 'abc';
-    http.post(`${API}/api/v1/x`, {}).subscribe();
+    http.post(`${API}/api/x`, {}).subscribe();
 
-    expect(controller.expectOne(`${API}/api/v1/x`).request.headers.get(HEADER)).toBe('abc');
+    expect(controller.expectOne(`${API}/api/x`).request.headers.get(HEADER)).toBe('abc');
   });
 
   it('seeds the cookie with a GET before the first mutation', () => {
-    http.post(`${API}/api/v1/x`, {}).subscribe();
+    http.post(`${API}/api/x`, {}).subscribe();
 
     token = 'seeded'; // the seed response makes the browser store the cookie
     controller.expectOne(SEED_URL).flush('');
-    expect(controller.expectOne(`${API}/api/v1/x`).request.headers.get(HEADER)).toBe('seeded');
+    expect(controller.expectOne(`${API}/api/x`).request.headers.get(HEADER)).toBe('seeded');
   });
 
   it('does not touch safe methods', () => {
-    http.get(`${API}/api/v1/x`).subscribe();
+    http.get(`${API}/api/x`).subscribe();
 
-    expect(controller.expectOne(`${API}/api/v1/x`).request.headers.has(HEADER)).toBe(false);
+    expect(controller.expectOne(`${API}/api/x`).request.headers.has(HEADER)).toBe(false);
   });
 
   it('does not touch requests to other hosts', () => {

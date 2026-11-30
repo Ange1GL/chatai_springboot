@@ -5,9 +5,6 @@
       <p class="m-0 text-sm text-muted-color">{{ totalLabel() }}</p>
     </div>
     <div class="flex items-center gap-2">
-      <a routerLink="/users/recovery-requests" class="no-underline" aria-label="Ver solicitudes de recuperación de contraseña">
-        <p-button label="Solicitudes" icon="pi pi-inbox" severity="secondary" [rounded]="true" tabindex="-1" />
-      </a>
       <ng-container *appHasPermission="writePermissions">
         <p-button label="Nuevo" icon="pi pi-plus" [rounded]="true" (onClick)="formVisible.set(true)" />
       </ng-container>
@@ -47,7 +44,7 @@
       <ul class="m-0 flex list-none flex-col gap-2 p-0 transition-opacity" [class.opacity-60]="loading()">
         @for (user of users(); track user.id) {
           <li>
-            <app-user-card [user]="user" (detailRequested)="showDetail($event)" (resetRequested)="askReset($event)" (sessionsRequested)="showSessions($event)" />
+            <app-user-card [user]="user" (detailRequested)="showDetail($event)" (resetRequested)="askReset($event)" />
           </li>
         }
       </ul>

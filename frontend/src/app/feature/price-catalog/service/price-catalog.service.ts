@@ -11,7 +11,7 @@ const ownLoading = () => new HttpContext().set(SKIP_LOADER, true);
 @Injectable({ providedIn: 'root' })
 export class PriceCatalogService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${environment.apiBaseUrl}/api/v1/price-catalog`;
+  private readonly url = `${environment.apiBaseUrl}/api/price-catalog`;
 
   list(): Observable<PriceCatalogItemDto[]> {
     return this.http.get<PriceCatalogItemDto[]>(this.url, { context: ownLoading() });

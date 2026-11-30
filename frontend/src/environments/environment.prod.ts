@@ -1,6 +1,5 @@
 export const environment = {
   production: true,
-  // Empty on purpose: CloudFront serves the SPA (S3) and proxies /api/* to API Gateway on the same
-  // origin, so services call `/api/v1/...` relatively. See docs/aws-deployment.md.
+  // Empty on purpose: Caddy serves the panel and forwards /api/* to the backend (removing the prefix) on the same origin.
   apiBaseUrl: '',
 };

@@ -13,17 +13,6 @@ export const USERS_ROUTES: Routes = [
         pathMatch: 'full',
         loadComponent: () => import('./page/users-page/users-page.component').then((m) => m.UsersPageComponent),
       },
-      {
-        path: 'recovery-requests',
-        loadComponent: () =>
-          import('./page/recovery-requests-page/recovery-requests-page.component').then((m) => m.RecoveryRequestsPageComponent),
-      },
-      {
-        path: ':id/sessions',
-        canActivate: [permissionGuard(PERMISSIONS.INVALID_SESSION_TOKEN)],
-        loadComponent: () =>
-          import('./page/user-sessions-page/user-sessions-page.component').then((m) => m.UserSessionsPageComponent),
-      },
     ],
   },
 ];

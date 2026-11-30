@@ -12,7 +12,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
       // A failed silent refresh just means "not logged in"; the guard redirects to login.
-      if (!req.url.endsWith('/api/v1/auth/refresh') && !req.context.get(SKIP_ERROR_TOAST)) {
+      if (!req.url.endsWith('/api/auth/refresh') && !req.context.get(SKIP_ERROR_TOAST)) {
         errorHandler.notify(error);
       }
       return throwError(() => error);

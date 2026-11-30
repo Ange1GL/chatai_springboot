@@ -34,7 +34,7 @@ export class SessionService {
   /** Shares a single refresh call between concurrent callers (guard, interceptor). */
   refresh(): Observable<AuthUserDto> {
     if (!this.refreshInFlight$) {
-      this.refreshInFlight$ = this.http.post<AuthUserDto>(`${environment.apiBaseUrl}/api/v1/auth/refresh`, null).pipe(
+      this.refreshInFlight$ = this.http.post<AuthUserDto>(`${environment.apiBaseUrl}/api/auth/refresh`, null).pipe(
         tap((user) => this.setUser(user)),
         finalize(() => (this.refreshInFlight$ = null)),
         shareReplay({ bufferSize: 1, refCount: false }),
@@ -44,7 +44,7 @@ export class SessionService {
   }
 
   logout(): Observable<void> {
-    return this.http.post<void>(`${environment.apiBaseUrl}/api/v1/auth/logout`, null).pipe(finalize(() => this.expire()));
+    return this.http.post<void>(`${environment.apiBaseUrl}/api/auth/logout`, null).pipe(finalize(() => this.expire()));
   }
 
   /** Clears local state and sends the user to the login page. */

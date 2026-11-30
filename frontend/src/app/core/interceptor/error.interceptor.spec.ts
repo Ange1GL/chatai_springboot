@@ -25,8 +25,8 @@ describe('errorInterceptor', () => {
   afterEach(() => controller.verify());
 
   function failRequest(context?: HttpContext): void {
-    http.get('/api/v1/anything', { context }).subscribe({ error: () => undefined });
-    controller.expectOne('/api/v1/anything').flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
+    http.get('/api/anything', { context }).subscribe({ error: () => undefined });
+    controller.expectOne('/api/anything').flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
   }
 
   it('shows a toast for unhandled errors', () => {

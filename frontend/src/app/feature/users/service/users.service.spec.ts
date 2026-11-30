@@ -5,7 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { INITIAL_USER_QUERY } from '../models/user-query.model';
 import { UsersService } from './users.service';
 
-const URL = `${environment.apiBaseUrl}/api/v1/users`;
+const URL = `${environment.apiBaseUrl}/api/users`;
 
 describe('UsersService', () => {
   let service: UsersService;

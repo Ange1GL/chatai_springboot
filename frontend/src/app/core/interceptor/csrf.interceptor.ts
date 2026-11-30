@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { isApiUrl } from '../util/api-url';
 
 const CSRF_HEADER = 'X-XSRF-TOKEN';
-const CSRF_SEED_URL = `${environment.apiBaseUrl}/api/v1/auth/csrf`;
+const CSRF_SEED_URL = `${environment.apiBaseUrl}/api/auth/csrf`;
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
 /**

@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { SessionService } from '../service/session.service';
 
-const AUTH_PATH = '/api/v1/auth/';
+const AUTH_PATH = '/api/auth/';
 
 /** On 401, refreshes the session once and retries the original request. */
 export const refreshInterceptor: HttpInterceptorFn = (req, next) => {
