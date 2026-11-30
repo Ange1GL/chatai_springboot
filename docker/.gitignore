@@ -1,0 +1,2 @@
+# secretos del servidor de producción: nunca a git
+.env.prod

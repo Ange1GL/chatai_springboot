@@ -1,0 +1,126 @@
+PRODUCCIÓN EN UN SOLO SERVIDOR (pensado para Amazon Lightsail)
+================================================================
+
+Archivos de esta carpeta que usa producción:
+
+  compose.prod.yaml     los 4 contenedores y cómo se conectan
+  caddy/Caddyfile       el proxy con HTTPS automático
+  .env.prod.example     plantilla de secretos (se copia a .env.prod en el servidor)
+  compose.yaml          NO es este: es solo para desarrollo local (usuario admin/admin, puerto abierto)
+
+Por qué un solo servidor: la app la usa un solo negocio con sus clientes, así que no hace falta balanceador,
+base administrada ni varios nodos. Todo eso cuesta más que el servidor mismo. Aquí pagas una instancia y listo.
+
+
+1. QUÉ HAY EN compose.prod.yaml Y POR QUÉ
+-----------------------------------------
+
+postgres  (PostgreSQL 17, en contenedor)
+  - No publica ningún puerto ("ports" no existe). Solo los otros contenedores lo alcanzan por la red interna.
+    Una base abierta a internet es el hallazgo de seguridad más común en servidores chicos.
+  - Los datos viven en el volumen "chatbotai_postgres_data": sobreviven a reinicios y a recrear el contenedor.
+  - Usuario, base y contraseña salen de .env.prod, sin valores por defecto: si falta uno, compose se niega a arrancar.
+    (El compose de desarrollo usa admin/admin; aquí eso sería un riesgo.)
+  - shared_buffers=128MB y max_connections=30: la app usa un pool de 10 conexiones, no necesita más, y así la base
+    no se come la memoria de un servidor de 2 GB.
+  - mem_limit 512m: si algo se desborda, Docker lo limita en vez de tumbar toda la instancia.
+  - "no-new-privileges" y logs rotados (10 MB x 3): evita escalar privilegios y que los logs llenen el disco.
+
+migrate  (Flyway, un solo uso)
+  - En producción la app corre con Flyway APAGADO a propósito (application-prod.yaml): migrar y operar son permisos distintos.
+    Este contenedor aplica las migraciones V1..Vn de backend/src/main/resources/db/migration y se apaga.
+  - Hibernate NO crea tablas (ddl-auto=validate): solo verifica que el esquema coincida. Si no corre este paso, la app no arranca.
+  - Espera a que postgres esté "healthy" (depends_on) y reintenta la conexión 10 veces.
+  - Es repetible: si mañana agregas una V12, vuelves a hacer "up" y aplica solo esa. El historial queda en la tabla
+    flyway_schema_history. Nunca edites una migración ya aplicada: agrega una nueva.
+  - restart "no": debe correr una vez y terminar. Que la app dependa de "service_completed_successfully" garantiza que la app
+    solo arranca si las migraciones salieron bien.
+
+app  (tu Spring Boot)
+  - Se construye del Dockerfile de backend/ (JDK 25 compila, JRE 25 ejecuta, usuario sin privilegios, sin secretos en la imagen).
+  - Perfil prod: cookies Secure, CSRF activo, tokens solo en cookies HttpOnly. Por eso REQUIERE https (ver Caddy).
+  - PORT=8080: la app por defecto escucha en 8082, pero el Dockerfile y su healthcheck miran el 8080.
+  - DB_URL/DB_USERNAME/DB_PASSWORD se arman aquí desde las variables POSTGRES_*, para escribir cada dato una sola vez.
+  - Los demás secretos (JWT, WhatsApp, DeepSeek) entran por env_file: .env.prod. Nada de eso va en git.
+  - Sin "ports": nadie desde internet le habla directo; solo Caddy.
+  - mem_limit 1g con MaxRAMPercentage=75 (viene en el Dockerfile): el heap de Java queda ~750 MB y no se come el servidor.
+
+caddy  (proxy inverso)
+  - Es lo único expuesto: puertos 80 y 443.
+  - Saca y renueva solo el certificado de Let's Encrypt para el dominio de APP_DOMAIN. Sin https las cookies Secure no
+    funcionarían y el login del navegador fallaría.
+  - Espera a que la app esté sana antes de arrancar.
+  - Está en la misma red Docker (rango 172.x), y la app confía en X-Forwarded-For solo de rangos privados
+    (application-prod.yaml): así el límite de intentos por IP en /auth ve la IP real del cliente y no la de Caddy.
+  - Los volúmenes caddy_data/caddy_config guardan los certificados: no los borres o volverás a pedirlos (Let's Encrypt limita).
+
+
+2. TAMAÑO RECOMENDADO DE LA INSTANCIA
+-------------------------------------
+
+  - 2 GB de RAM como mínimo. Con 1 GB, Java + PostgreSQL + la compilación no caben.
+  - Construir la imagen (Maven) gasta bastante memoria. Agrega 1 GB de swap en el servidor para ese momento.
+  - Confirma el precio actual en la página de Lightsail; cambia con el tiempo.
+  - Pide una IP estática y asígnala a la instancia (es gratis mientras esté asignada).
+
+
+3. FIREWALL DE LIGHTSAIL
+------------------------
+
+  Abre solo:  80 (HTTP, Caddy lo usa para validar el certificado y redirigir)
+              443 (HTTPS)
+              22 (SSH) limitado a TU IP
+  Cierra todo lo demás. El puerto de PostgreSQL NO debe abrirse nunca.
+
+
+4. PRIMER DESPLIEGUE, PASO A PASO
+---------------------------------
+
+  1. Crea la instancia (Linux, 2 GB+), asigna la IP estática y abre los puertos de la sección 3.
+  2. En tu proveedor de dominio crea un registro DNS tipo A: api.tu-dominio.com -> la IP estática.
+  3. Instala Docker y Docker Compose en la instancia, y clona el repositorio.
+  4. En la carpeta docker/ :
+       cp .env.prod.example .env.prod
+       chmod 600 .env.prod
+     Llena .env.prod. Genera secretos con:  openssl rand -hex 32   (y JWT con: openssl rand -base64 48)
+     Para el PRIMER arranque descomenta y llena APP_SEED_SUPERADMIN_EMAIL / _PASSWORD / _FULL_NAME (12+ caracteres).
+  5. Levanta todo:
+       docker compose --env-file .env.prod -f compose.prod.yaml up -d --build
+     Orden real: postgres -> migrate (crea las tablas vacías) -> app (crea tu superadmin) -> caddy.
+  6. Revisa:
+       docker compose --env-file .env.prod -f compose.prod.yaml ps
+       docker compose --env-file .env.prod -f compose.prod.yaml logs migrate
+       curl https://api.tu-dominio.com/actuator/health/readiness      (debe decir UP)
+  7. Entra con tu superadmin (te pedirá cambiar la contraseña) y crea los demás usuarios con POST /admin/users.
+  8. Borra las tres líneas APP_SEED_SUPERADMIN_* de .env.prod (ya no hacen falta; si ya existe un superadmin la app las ignora).
+  9. En la consola de Meta pon el webhook:  https://api.tu-dominio.com/webhooks/whatsapp  y el mismo WHATSAPP_VERIFY_TOKEN.
+
+
+5. ACTUALIZAR A UNA VERSIÓN NUEVA
+---------------------------------
+
+     git pull
+     docker compose --env-file .env.prod -f compose.prod.yaml up -d --build
+
+  Las migraciones nuevas se aplican solas antes de que arranque la app. Las migraciones solo agregan, así que si algo sale mal
+  puedes volver a la versión anterior de la app (git checkout + el mismo comando) sin deshacer la base.
+
+
+6. RESPALDOS (no los saltes: aquí la base es un contenedor, no un servicio administrado)
+-----------------------------------------------------------------------------------------
+
+  - Snapshots automáticos de Lightsail de la instancia (cuestan poco y son la red de seguridad completa).
+  - Además, un volcado lógico, que es más fácil de restaurar y probar:
+       docker compose --env-file .env.prod -f compose.prod.yaml exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > chatbotai-AAAAMMDD.dump
+    Guárdalo FUERA del servidor (otro bucket o tu máquina) y cífralo: contiene teléfonos y nombres de clientes.
+  - Prueba restaurar al menos una vez antes de depender de ello.
+
+
+7. QUÉ NO HACER
+---------------
+
+  - No uses compose.yaml (el de desarrollo) en el servidor.
+  - No actives el perfil "dev" en producción: el DevDatabaseGuard y los usuarios de prueba están hechos solo para tu máquina.
+  - No subas .env.prod a git (está en docker/.gitignore).
+  - No abras el puerto 5432 en el firewall ni lo publiques en el compose.
+  - No pongas "$" en las contraseñas: Docker Compose lo interpreta como variable.

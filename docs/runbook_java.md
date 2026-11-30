@@ -41,7 +41,7 @@ them into the task. To change one, change the variable and restart.
 ## 3. Deploy
 
 1. **Migrate first, with a DDL user, as its own step.** The app runs with `spring.flyway.enabled=false` in prod. Use the Flyway CLI
-   or its Docker image against `backend/src/main/resources/db/migration` (V1 to V8 today):
+   or its Docker image against `backend/src/main/resources/db/migration` (V1 to V11 today). For a single-server deploy (Lightsail) `docker/compose.prod.yaml` does this step for you, see `docker/PROD_LIGHTSAIL.txt`:
    `docker run --rm -v <path>/db/migration:/flyway/sql flyway/flyway -url=<jdbc> -user=<ddl user> -password=<...> migrate`.
    Migrations only ever add (never edit an applied one), so the previous version of the app keeps working while they run.
    Requires the `btree_gist` extension (`create extension` is in V5: the DDL user needs the right to create it; on Supabase enable it in the dashboard).

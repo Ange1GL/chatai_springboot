@@ -1,0 +1,109 @@
+name: chatbotai-prod
+
+# Producción en UN solo servidor (pensado para Amazon Lightsail). Léelo junto con docker/PROD_LIGHTSAIL.txt, que explica cada decisión.
+# Uso (desde la carpeta docker/ del servidor):
+#   docker compose --env-file .env.prod -f compose.prod.yaml up -d --build
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?define POSTGRES_DB en .env.prod}
+      POSTGRES_USER: ${POSTGRES_USER:?define POSTGRES_USER en .env.prod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env.prod}
+      TZ: UTC
+      PGTZ: UTC
+    # Memoria acotada para un servidor chico; sin "ports": solo la red interna de Docker llega a la base
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=30"]
+    volumes:
+      - chatbotai_postgres_data:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 512m
+    shm_size: 128mb
+    security_opt:
+      - no-new-privileges:true
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Paso de un solo uso: aplica las migraciones (V1..Vn) y se apaga. La app va con flyway apagado en prod.
+  migrate:
+    image: flyway/flyway:11
+    command: ["migrate"]
+    restart: "no"
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      FLYWAY_USER: ${POSTGRES_USER}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
+      FLYWAY_CONNECT_RETRIES: "10"
+    volumes:
+      - ../backend/src/main/resources/db/migration:/flyway/sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
+    mem_limit: 256m
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+  app:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    env_file: .env.prod
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # el default de la app es 8082, pero el Dockerfile y su healthcheck usan 8080
+      PORT: "8080"
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # Sin "ports": solo Caddy (misma red) puede hablarle
+    networks: [internal]
+    mem_limit: 1g
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+  # HTTPS automático (Let's Encrypt) y proxy hacia la app. Es lo único expuesto a internet.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?define APP_DOMAIN en .env.prod}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [internal]
+    mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+networks:
+  internal:
+
+volumes:
+  chatbotai_postgres_data:
+  caddy_data:
+  caddy_config:
