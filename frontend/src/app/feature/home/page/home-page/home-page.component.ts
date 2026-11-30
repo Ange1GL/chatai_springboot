@@ -45,6 +45,13 @@ const SHORTCUTS: Shortcut[] = [
     path: '/users',
     roles: [ROLES.SUPERADMIN],
   },
+  {
+    label: 'Sistema',
+    description: 'Estado, uso de IA, reglas de reserva y auditoría.',
+    icon: 'pi-server',
+    path: '/system',
+    roles: [ROLES.SUPERADMIN],
+  },
 ];
 
 @Component({

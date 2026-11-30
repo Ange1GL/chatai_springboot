@@ -1,122 +1,179 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
-import { ROLES } from '@/core/security/roles';
-import { PagerComponent } from '@/shared/components/pager/pager.component';
-import { HasRoleDirective } from '@/shared/directives/has-role.directive';
-import { ResetPasswordFlowComponent, ResetTarget } from '../../components/reset-password-flow/reset-password-flow.component';
+import { SessionService } from '@/core/service/session.service';
+import { ConfirmDialogComponent } from '@/shared/components/confirm-dialog/confirm-dialog.component';
+import { ResetPasswordDialogComponent } from '../../components/reset-password-dialog/reset-password-dialog.component';
 import { UserCardComponent } from '../../components/user-card/user-card.component';
-import { UserDetailDialogComponent } from '../../components/user-detail-dialog/user-detail-dialog.component';
-import { UserFiltersComponent } from '../../components/user-filters/user-filters.component';
 import { UserFormDialogComponent } from '../../components/user-form-dialog/user-form-dialog.component';
-import { CreateUserRequestDto, fullName, USER_PAGE_SIZE, UserDto, UserPageDto } from '../../models/user.dto';
-import { ActiveFilter, INITIAL_USER_QUERY, UserQuery } from '../../models/user-query.model';
+import { UserDto, UserFormValue } from '../../models/user.dto';
 import { UsersService } from '../../service/users.service';
 
-const SKELETON_ROWS = [0, 1, 2, 3];
+const SKELETON_ROWS = [0, 1, 2];
 const TOAST_LIFE_MS = 3000;
 
 @Component({
   selector: 'app-users-page',
-  imports: [
-    ButtonModule,
-    SkeletonModule,
-    PagerComponent,
-    HasRoleDirective,
-    UserCardComponent,
-    UserFiltersComponent,
-    UserFormDialogComponent,
-    UserDetailDialogComponent,
-    ResetPasswordFlowComponent,
-  ],
+  imports: [ButtonModule, SkeletonModule, ConfirmDialogComponent, UserCardComponent, UserFormDialogComponent, ResetPasswordDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users-page.component.html',
 })
-export class UsersPageComponent {
+export class UsersPageComponent implements OnInit {
   private readonly usersService = inject(UsersService);
+  private readonly session = inject(SessionService);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly resetFlow = viewChild.required(ResetPasswordFlowComponent);
 
-  protected readonly pageSize = USER_PAGE_SIZE;
   protected readonly skeletonRows = SKELETON_ROWS;
-  protected readonly writeRoles = [ROLES.SUPERADMIN];
 
-  protected readonly query = signal<UserQuery>({ ...INITIAL_USER_QUERY });
+  protected readonly users = signal<UserDto[]>([]);
+  protected readonly nextCursor = signal<string | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly failed = signal(false);
+
   protected readonly formVisible = signal(false);
-  protected readonly creating = signal(false);
   protected readonly resetVisible = signal(false);
-  protected readonly detailVisible = signal(false);
-  protected readonly detailUserId = signal<number | null>(null);
-  protected readonly resetTarget = signal<ResetTarget | null>(null);
+  protected readonly toggleVisible = signal(false);
+  protected readonly target = signal<UserDto | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly busyId = signal<number | null>(null);
+  protected readonly resetApplied = signal(false);
 
-  private readonly resource = rxResource({
-    params: () => this.query(),
-    stream: ({ params }) => this.usersService.list(params),
+  protected readonly selfId = computed(() => this.session.user()?.id ?? null);
+  protected readonly targetIsSelf = computed(() => this.target() !== null && this.target()?.id === this.selfId());
+  protected readonly hasMore = computed(() => this.nextCursor() !== null);
+  protected readonly toggleMessage = computed(() => {
+    const user = this.target();
+    return user?.active
+      ? `${user.fullName} ya no podrá entrar y se cerrarán sus sesiones. Puedes activarlo de nuevo cuando quieras.`
+      : `${user?.fullName ?? 'Este usuario'} podrá entrar de nuevo con su contraseña.`;
   });
 
-  /** Keeps the last good page on screen while the next one loads, avoiding skeleton flicker. */
-  private readonly page = linkedSignal<UserPageDto | undefined, UserPageDto | undefined>({
-    source: () => (this.resource.hasValue() ? this.resource.value() : undefined),
-    computation: (value, previous) => value ?? previous?.value,
-  });
-
-  protected readonly loading = this.resource.isLoading;
-  protected readonly failed = computed(() => this.resource.error() !== undefined);
-  protected readonly users = computed(() => this.page()?.content ?? []);
-  protected readonly totalRecords = computed(() => this.page()?.totalElements ?? 0);
-  protected readonly hasFilters = computed(() => this.query().search !== '' || this.query().status !== 'all');
-  protected readonly totalLabel = computed(() => {
-    const total = this.totalRecords();
-    return total === 1 ? '1 usuario' : `${total} usuarios`;
-  });
-
-  protected setSearch(search: string): void {
-    this.query.update((query) => ({ ...query, search, page: 0 }));
-  }
-
-  protected setStatus(status: ActiveFilter): void {
-    this.query.update((query) => ({ ...query, status, page: 0 }));
-  }
-
-  protected changePage(page: number): void {
-    this.query.update((query) => ({ ...query, page }));
+  ngOnInit(): void {
+    this.load(false);
   }
 
   protected reload(): void {
-    this.resource.reload();
+    this.load(false);
   }
 
-  protected create(request: CreateUserRequestDto): void {
-    this.creating.set(true);
-    this.usersService
-      .create(request)
+  protected loadMore(): void {
+    this.load(true);
+  }
+
+  protected askCreate(): void {
+    this.target.set(null);
+    this.formVisible.set(true);
+  }
+
+  protected askEdit(user: UserDto): void {
+    this.target.set(user);
+    this.formVisible.set(true);
+  }
+
+  protected askReset(user: UserDto): void {
+    this.target.set(user);
+    this.resetApplied.set(false);
+    this.resetVisible.set(true);
+  }
+
+  protected askToggle(user: UserDto): void {
+    this.target.set(user);
+    this.toggleVisible.set(true);
+  }
+
+  protected save(value: UserFormValue): void {
+    const user = this.target();
+    if (this.saving()) {
+      return;
+    }
+    const call = user
+      ? this.usersService.update(user.id, { fullName: value.fullName, ...(user.id === this.selfId() ? {} : { role: value.role }) })
+      : this.usersService.create(value);
+    this.saving.set(true);
+    call
       .pipe(
-        finalize(() => this.creating.set(false)),
+        finalize(() => this.saving.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (created) => {
+        next: (saved) => {
           this.formVisible.set(false);
-          this.messages.add({ severity: 'success', summary: 'Listo', detail: `${fullName(created.user)} creado`, life: TOAST_LIFE_MS });
-          this.resetFlow().show(created);
+          this.toast(user ? `${saved.fullName} actualizado` : `${saved.fullName} creado`);
           this.reload();
         },
-        // errorInterceptor already shows the toast; keep the dialog open so the user can retry.
+        // errorInterceptor already shows the toast; keep the dialog open so it can be fixed.
         error: () => undefined,
       });
   }
 
-  protected showDetail(user: UserDto): void {
-    this.detailUserId.set(user.id);
-    this.detailVisible.set(true);
+  protected resetPassword(temporaryPassword: string): void {
+    const user = this.target();
+    if (!user || this.saving()) {
+      return;
+    }
+    this.saving.set(true);
+    this.usersService
+      .resetPassword(user.id, temporaryPassword)
+      .pipe(
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.resetApplied.set(true);
+          this.reload();
+        },
+        error: () => undefined,
+      });
   }
 
-  protected askReset(user: UserDto): void {
-    this.resetTarget.set({ id: user.id, displayName: fullName(user) });
-    this.resetVisible.set(true);
+  protected toggleActive(): void {
+    const user = this.target();
+    if (!user || this.busyId() !== null) {
+      return;
+    }
+    this.busyId.set(user.id);
+    this.usersService
+      .update(user.id, { active: !user.active })
+      .pipe(
+        finalize(() => this.busyId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (saved) => {
+          this.toggleVisible.set(false);
+          this.toast(saved.active ? `${saved.fullName} activado` : `${saved.fullName} desactivado`);
+          this.reload();
+        },
+        error: () => undefined,
+      });
+  }
+
+  private load(append: boolean): void {
+    const cursor = append ? this.nextCursor() : null;
+    this.loading.set(true);
+    this.failed.set(false);
+    this.usersService
+      .list(cursor)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => {
+          this.users.update((current) => (append ? [...current, ...page.items] : page.items));
+          this.nextCursor.set(page.nextCursor);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.failed.set(true);
+          this.loading.set(false);
+        },
+      });
+  }
+
+  private toast(detail: string): void {
+    this.messages.add({ severity: 'success', summary: 'Listo', detail, life: TOAST_LIFE_MS });
   }
 }

@@ -49,6 +49,11 @@ export const routes: Routes = [
         loadChildren: () => import('./feature/users/users.routes').then((m) => m.USERS_ROUTES),
       },
       {
+        path: 'system',
+        canActivate: [roleGuard(ROLES.SUPERADMIN)],
+        loadChildren: () => import('./feature/system/system.routes').then((m) => m.SYSTEM_ROUTES),
+      },
+      {
         path: 'home',
         loadChildren: () => import('./feature/home/home.routes').then((m) => m.HOME_ROUTES),
       },

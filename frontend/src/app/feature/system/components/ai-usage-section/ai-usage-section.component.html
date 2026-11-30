@@ -1,0 +1,54 @@
+<section class="flex flex-col gap-3 rounded-3xl border border-surface bg-surface-0 p-4 shadow-sm dark:bg-surface-900" aria-label="Uso de la IA">
+  <h2 class="m-0 text-lg font-semibold">Uso de la IA</h2>
+
+  @if (usage.error()) {
+    <p class="m-0 text-sm text-rose-700 dark:text-rose-300" role="alert">No se pudo consultar el uso de la IA.</p>
+  } @else if (usage.value(); as data) {
+    <div class="flex flex-col gap-1">
+      <p class="m-0 text-sm">
+        Últimas 24 horas: <span class="font-medium">{{ data.tokensLast24Hours | number }}</span> de {{ data.dailyTokenBudget | number }} tokens
+      </p>
+      <div
+        class="h-2 overflow-hidden rounded-full bg-surface-100 dark:bg-surface-800"
+        role="progressbar"
+        aria-label="Presupuesto diario de tokens"
+        [attr.aria-valuenow]="budgetPercent()"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <div class="h-full rounded-full" [class]="budgetPercent() >= 90 ? 'bg-rose-500' : 'bg-primary'" [style.width.%]="budgetPercent()"></div>
+      </div>
+    </div>
+
+    @if (rows().length === 0) {
+      <p class="m-0 text-sm text-muted-color">Sin consumo en los últimos {{ data.days }} días.</p>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="text-xs text-muted-color">
+            <tr>
+              <th class="py-1 pr-3 font-medium">Día</th>
+              <th class="py-1 pr-3 font-medium">Modelo</th>
+              <th class="py-1 pr-3 text-right font-medium">Llamadas</th>
+              <th class="py-1 pr-3 text-right font-medium">Entrada</th>
+              <th class="py-1 text-right font-medium">Salida</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.day + row.model) {
+              <tr class="border-t border-surface">
+                <td class="py-1.5 pr-3">{{ row.day }}</td>
+                <td class="py-1.5 pr-3">{{ row.model }}</td>
+                <td class="py-1.5 pr-3 text-right">{{ row.calls | number }}</td>
+                <td class="py-1.5 pr-3 text-right">{{ row.inputTokens | number }}</td>
+                <td class="py-1.5 text-right">{{ row.outputTokens | number }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else {
+    <p-skeleton height="5rem" borderRadius="1rem" />
+  }
+</section>

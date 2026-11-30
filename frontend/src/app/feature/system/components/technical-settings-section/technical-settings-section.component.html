@@ -1,0 +1,48 @@
+<section class="flex flex-col gap-3 rounded-3xl border border-surface bg-surface-0 p-4 shadow-sm dark:bg-surface-900" aria-label="Ajustes técnicos">
+  <div>
+    <h2 class="m-0 text-lg font-semibold">Ajustes técnicos</h2>
+    <p class="m-0 text-sm text-muted-color">Reglas de reserva del negocio. Un valor mal puesto afecta a todos los clientes.</p>
+  </div>
+
+  @if (settings.error()) {
+    <p class="m-0 text-sm text-rose-700 dark:text-rose-300" role="alert">No se pudieron cargar los ajustes.</p>
+  } @else if (!loaded()) {
+    <p-skeleton height="10rem" borderRadius="1rem" />
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4" novalidate>
+      <div class="flex flex-col gap-2">
+        <label for="tech-timezone" class="text-sm font-medium">Zona horaria</label>
+        <input pInputText id="tech-timezone" formControlName="timeZone" autocomplete="off" placeholder="America/Mexico_City" />
+        @if (form.controls.timeZone.touched && form.controls.timeZone.invalid) {
+          <small class="text-red-500">Escribe una zona horaria.</small>
+        }
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        @for (field of fields; track field.key) {
+          <div class="flex flex-col gap-2">
+            <label [for]="'tech-' + field.key" class="text-sm font-medium">{{ field.label }}</label>
+            <input
+              pInputText
+              [id]="'tech-' + field.key"
+              type="number"
+              inputmode="numeric"
+              [formControlName]="field.key"
+              [attr.min]="field.min"
+              [attr.max]="field.max"
+            />
+            @if (form.controls[field.key].touched && form.controls[field.key].invalid) {
+              <small class="text-red-500">Entre {{ field.min }} y {{ field.max }}.</small>
+            } @else {
+              <small class="text-muted-color">{{ field.hint }}</small>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="flex justify-end">
+        <p-button type="submit" label="Guardar" icon="pi pi-check" [loading]="saving()" [disabled]="form.pristine" />
+      </div>
+    </form>
+  }
+</section>

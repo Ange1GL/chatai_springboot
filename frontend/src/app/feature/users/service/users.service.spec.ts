@@ -2,10 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
-import { INITIAL_USER_QUERY } from '../models/user-query.model';
 import { UsersService } from './users.service';
 
-const URL = `${environment.apiBaseUrl}/api/users`;
+const URL = `${environment.apiBaseUrl}/api/admin/users`;
 
 describe('UsersService', () => {
   let service: UsersService;
@@ -19,41 +18,36 @@ describe('UsersService', () => {
 
   afterEach(() => http.verify());
 
-  it('lists without optional filters by default', () => {
-    service.list(INITIAL_USER_QUERY).subscribe();
+  it('lists by cursor', () => {
+    service.list('ana@example.com').subscribe();
 
     const req = http.expectOne((r) => r.url === URL);
-    expect(req.request.params.get('q')).toBeNull();
-    expect(req.request.params.get('active')).toBeNull();
-    expect(req.request.params.get('page')).toBe('0');
-    req.flush({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
+    expect(req.request.params.get('limit')).toBe('20');
+    expect(req.request.params.get('cursor')).toBe('ana@example.com');
   });
 
-  it('sends the search text and the active filter', () => {
-    service.list({ search: 'maria', status: 'inactive', page: 2 }).subscribe();
-
-    const req = http.expectOne((r) => r.url === URL);
-    expect(req.request.params.get('q')).toBe('maria');
-    expect(req.request.params.get('active')).toBe('false');
-    expect(req.request.params.get('page')).toBe('2');
-    req.flush({ content: [], page: 2, size: 10, totalElements: 0, totalPages: 0 });
-  });
-
-  it('posts the new user', () => {
-    const body = { username: 'maria', name: 'María', lastName: 'López', email: null, phone: '5512345678', roleIds: [1] };
+  it('creates with the temporary password', () => {
+    const body = { email: 'ana@example.com', fullName: 'Ana', role: 'ADMIN' as const, temporaryPassword: 'Tmp-password-1234' };
     service.create(body).subscribe();
 
     const req = http.expectOne(URL);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(body);
-    req.flush({});
   });
 
-  it('resets a password through the user id', () => {
-    service.resetPassword(7).subscribe();
+  it('patches only the fields it is given', () => {
+    service.update(3, { active: false }).subscribe();
 
-    const req = http.expectOne(`${URL}/7/reset-password`);
+    const req = http.expectOne(`${URL}/3`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ active: false });
+  });
+
+  it('resets the password with a temporary one', () => {
+    service.resetPassword(3, 'Tmp-password-1234').subscribe();
+
+    const req = http.expectOne(`${URL}/3/reset-password`);
     expect(req.request.method).toBe('POST');
-    req.flush({});
+    expect(req.request.body).toEqual({ temporaryPassword: 'Tmp-password-1234' });
   });
 });

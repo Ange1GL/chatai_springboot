@@ -25,6 +25,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Precios', icon: 'pi-tag', path: '/price-catalog' },
   { label: 'Mi negocio', icon: 'pi-cog', path: '/settings' },
   { label: 'Usuarios', icon: 'pi-id-card', path: '/users', roles: [ROLES.SUPERADMIN] },
+  { label: 'Sistema', icon: 'pi-server', path: '/system', roles: [ROLES.SUPERADMIN] },
 ];
 
 @Component({

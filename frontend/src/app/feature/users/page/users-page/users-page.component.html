@@ -1,17 +1,11 @@
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-4 md:gap-6">
-  <header class="flex items-center justify-between gap-3">
+  <header class="flex items-start justify-between gap-3">
     <div>
       <h1 class="m-0 text-2xl font-bold tracking-tight">Usuarios</h1>
-      <p class="m-0 text-sm text-muted-color">{{ totalLabel() }}</p>
+      <p class="m-0 text-sm text-muted-color">Quién puede entrar al panel. Las contraseñas temporales se entregan en persona.</p>
     </div>
-    <div class="flex items-center gap-2">
-      <ng-container *appHasRole="writeRoles">
-        <p-button label="Nuevo" icon="pi pi-plus" [rounded]="true" (onClick)="formVisible.set(true)" />
-      </ng-container>
-    </div>
+    <p-button label="Nuevo" icon="pi pi-plus" [rounded]="true" (onClick)="askCreate()" />
   </header>
-
-  <app-user-filters [status]="query().status" (searchChange)="setSearch($event)" (statusChange)="setStatus($event)" />
 
   @if (failed()) {
     <div
@@ -28,40 +22,52 @@
       @if (loading()) {
         <div class="flex flex-col gap-2">
           @for (row of skeletonRows; track row) {
-            <p-skeleton height="6rem" borderRadius="1rem" />
+            <p-skeleton height="6rem" borderRadius="1.5rem" />
           }
-        </div>
-      } @else if (!failed()) {
-        <div class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-surface px-4 py-10 text-center text-muted-color">
-          <span class="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary dark:bg-primary-500/10">
-            <i class="pi pi-users text-xl" aria-hidden="true"></i>
-          </span>
-          <p class="m-0 font-medium">{{ hasFilters() ? 'Sin resultados' : 'Aún no hay usuarios' }}</p>
-          <p class="m-0 text-sm">{{ hasFilters() ? 'Prueba con otra búsqueda o filtro.' : 'Crea el primero con el botón Nuevo.' }}</p>
         </div>
       }
     } @else {
       <ul class="m-0 flex list-none flex-col gap-2 p-0 transition-opacity" [class.opacity-60]="loading()">
         @for (user of users(); track user.id) {
           <li>
-            <app-user-card [user]="user" (detailRequested)="showDetail($event)" (resetRequested)="askReset($event)" />
+            <app-user-card
+              [user]="user"
+              [isSelf]="user.id === selfId()"
+              [busy]="busyId() === user.id"
+              (editRequested)="askEdit($event)"
+              (resetRequested)="askReset($event)"
+              (toggleRequested)="askToggle($event)"
+            />
           </li>
         }
       </ul>
     }
   </section>
 
-  <app-pager
-    [page]="query().page"
-    [pageSize]="pageSize"
-    [total]="totalRecords()"
-    [disabled]="loading()"
-    (pageChange)="changePage($event)"
-  />
+  @if (hasMore()) {
+    <div class="flex justify-center">
+      <p-button label="Cargar más" icon="pi pi-angle-down" severity="secondary" [rounded]="true" [loading]="loading()" (onClick)="loadMore()" />
+    </div>
+  }
 </div>
 
-<app-user-form-dialog [(visible)]="formVisible" [saving]="creating()" (submitted)="create($event)" />
+<app-user-form-dialog [(visible)]="formVisible" [user]="target()" [isSelf]="targetIsSelf()" [saving]="saving()" (submitted)="save($event)" />
 
-<app-reset-password-flow [target]="resetTarget()" [(confirmVisible)]="resetVisible" (issued)="reload()" />
+<app-reset-password-dialog
+  [(visible)]="resetVisible"
+  [user]="target()"
+  [saving]="saving()"
+  [applied]="resetApplied()"
+  (confirmed)="resetPassword($event)"
+/>
 
-<app-user-detail-dialog [userId]="detailUserId()" [(visible)]="detailVisible" />
+<app-confirm-dialog
+  [(visible)]="toggleVisible"
+  [header]="target()?.active ? 'Desactivar usuario' : 'Activar usuario'"
+  [icon]="target()?.active ? 'pi-ban' : 'pi-undo'"
+  [severity]="target()?.active ? 'danger' : 'primary'"
+  [confirmLabel]="target()?.active ? 'Sí, desactivar' : 'Sí, activar'"
+  [message]="toggleMessage()"
+  [busy]="busyId() !== null"
+  (confirmed)="toggleActive()"
+/>

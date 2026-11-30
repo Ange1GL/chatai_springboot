@@ -1,0 +1,40 @@
+<section class="flex flex-col gap-3 rounded-3xl border border-surface bg-surface-0 p-4 shadow-sm dark:bg-surface-900" aria-label="Estado del sistema">
+  <div class="flex items-center justify-between gap-2">
+    <h2 class="m-0 text-lg font-semibold">Estado</h2>
+    <p-button icon="pi pi-refresh" severity="secondary" [text]="true" [rounded]="true" [loading]="health.isLoading()" ariaLabel="Actualizar el estado" (onClick)="health.reload()" />
+  </div>
+
+  @if (health.error()) {
+    <p class="m-0 text-sm text-rose-700 dark:text-rose-300" role="alert">No se pudo consultar el estado.</p>
+  } @else if (health.value()) {
+    <ul class="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-3">
+      @for (row of rows(); track row.label) {
+        <li class="flex items-center gap-3 rounded-2xl bg-surface-50 px-3 py-2 dark:bg-surface-800">
+          <span class="size-2.5 shrink-0 rounded-full" [class]="row.ok ? 'bg-emerald-500' : 'bg-rose-500'" aria-hidden="true"></span>
+          <div class="min-w-0">
+            <p class="m-0 text-sm font-medium">{{ row.label }}</p>
+            <p class="m-0 truncate text-xs text-muted-color">{{ row.detail }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <div class="flex flex-col gap-1">
+      <h3 class="m-0 text-sm font-medium">Tareas en segundo plano</h3>
+      @if (queues().length === 0) {
+        <p class="m-0 text-sm text-muted-color">No hay tareas registradas.</p>
+      } @else {
+        @for (queue of queues(); track queue.queue) {
+          <p class="m-0 text-sm text-muted-color">
+            <span class="font-medium text-color">{{ queue.queue }}</span>:
+            @for (item of queue.statuses; track item.status) {
+              {{ item.status }} {{ item.count }}{{ $last ? '' : ' · ' }}
+            }
+          </p>
+        }
+      }
+    </div>
+  } @else {
+    <p-skeleton height="4rem" borderRadius="1rem" />
+  }
+</section>

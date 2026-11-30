@@ -1,0 +1,60 @@
+<section class="flex flex-col gap-3 rounded-3xl border border-surface bg-surface-0 p-4 shadow-sm dark:bg-surface-900" aria-label="Auditoría">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="m-0 text-lg font-semibold">Auditoría</h2>
+    <div class="flex gap-1" role="group" aria-label="Tipo de auditoría">
+      @for (item of kinds; track item.kind) {
+        <p-button
+          [label]="item.label"
+          size="small"
+          [rounded]="true"
+          [severity]="kind() === item.kind ? 'primary' : 'secondary'"
+          [outlined]="kind() !== item.kind"
+          [attr.aria-pressed]="kind() === item.kind"
+          (onClick)="selectKind(item.kind)"
+        />
+      }
+    </div>
+  </div>
+
+  <p-select
+    [options]="options()"
+    optionLabel="label"
+    optionValue="value"
+    [ngModel]="filter()"
+    (ngModelChange)="selectFilter($event)"
+    ariaLabel="Filtrar por evento"
+    appendTo="body"
+    class="w-full sm:w-72"
+  />
+
+  @if (failed()) {
+    <div class="flex items-center justify-between gap-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300" role="alert">
+      <span>No se pudo cargar la auditoría.</span>
+      <p-button label="Reintentar" size="small" severity="secondary" [text]="true" (onClick)="reload()" />
+    </div>
+  }
+
+  @if (entries().length === 0 && !loading() && !failed()) {
+    <p class="m-0 text-sm text-muted-color">Sin eventos con este filtro.</p>
+  } @else {
+    <ul class="m-0 flex list-none flex-col gap-1 p-0 transition-opacity" [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      @for (entry of entries(); track entry.id) {
+        <li class="flex flex-col gap-0.5 rounded-xl bg-surface-50 px-3 py-2 text-sm dark:bg-surface-800">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-medium">{{ entry.event }}</span>
+            <span class="text-xs text-muted-color">{{ entry.createdAt | date: 'd MMM y, HH:mm:ss' }}</span>
+          </div>
+          <span class="truncate text-xs text-muted-color">
+            {{ who(entry) }}@if (entry.actorUserId !== null) { · hecho por usuario {{ entry.actorUserId }} }@if (entry.ip) { · {{ entry.ip }} }
+          </span>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (hasMore()) {
+    <div class="flex justify-center">
+      <p-button label="Cargar más" icon="pi pi-angle-down" severity="secondary" [rounded]="true" [loading]="loading()" (onClick)="loadMore()" />
+    </div>
+  }
+</section>

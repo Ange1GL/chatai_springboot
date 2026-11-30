@@ -1,30 +1,30 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ButtonModule } from 'primeng/button';
 import { ROLES } from '@/core/security/roles';
-import { IconButtonComponent } from '@/shared/components/icon-button/icon-button.component';
-import { HasRoleDirective } from '@/shared/directives/has-role.directive';
-import { fullName, UserDto } from '../../models/user.dto';
+import { UserDto } from '../../models/user.dto';
 
 const INITIALS_COUNT = 2;
 
 @Component({
   selector: 'app-user-card',
-  imports: [IconButtonComponent, HasRoleDirective],
+  imports: [ButtonModule, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-card.component.html',
 })
 export class UserCardComponent {
   readonly user = input.required<UserDto>();
+  /** The signed-in user: they cannot switch themselves off from here. */
+  readonly isSelf = input(false);
   readonly busy = input(false);
-  readonly detailRequested = output<UserDto>();
+  readonly editRequested = output<UserDto>();
+  readonly toggleRequested = output<UserDto>();
   readonly resetRequested = output<UserDto>();
 
-  protected readonly writeRoles = [ROLES.SUPERADMIN];
-  protected readonly displayName = computed(() => fullName(this.user()));
-  protected readonly detailTooltip = computed(() => `Ver detalle de ${this.displayName()}`);
-  protected readonly resetTooltip = computed(() => `Generar un nuevo código de acceso para ${this.displayName()}`);
+  protected readonly roleLabel = computed(() => (this.user().role === ROLES.SUPERADMIN ? 'Superadmin' : 'Administrador'));
   protected readonly initials = computed(() =>
-    this.displayName()
-      .split(/\s+/)
+    this.user()
+      .fullName.split(/\s+/)
       .filter(Boolean)
       .slice(0, INITIALS_COUNT)
       .map((word) => word[0]?.toUpperCase())

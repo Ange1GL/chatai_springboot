@@ -1,6 +1,6 @@
 <article
-  class="group flex items-start gap-4 rounded-3xl border border-surface bg-surface-0 p-4 shadow-sm transition hover:border-primary-200 hover:shadow-md dark:bg-surface-900 dark:hover:border-primary-700"
-  [class.opacity-60]="busy()"
+  class="flex items-start gap-4 rounded-3xl border border-surface bg-surface-0 p-4 shadow-sm dark:bg-surface-900"
+  [class.opacity-60]="busy() || !user().active"
 >
   <span
     class="flex size-12 shrink-0 items-center justify-center rounded-full text-base font-semibold text-white"
@@ -12,34 +12,62 @@
 
   <div class="flex min-w-0 flex-1 flex-col gap-2">
     <div class="min-w-0">
-      <p class="m-0 truncate text-base font-semibold leading-tight">{{ displayName() }}</p>
-      @if (user().phone) {
-        <p class="m-0 mt-0.5 flex items-center gap-1.5 truncate text-sm text-muted-color">
-          <i class="pi pi-phone text-xs" aria-hidden="true"></i>
-          <span class="truncate">{{ user().phone }}</span>
-        </p>
-      }
+      <p class="m-0 truncate text-base font-semibold leading-tight">{{ user().fullName }}@if (isSelf()) { <span class="font-normal text-muted-color">(tú)</span> }</p>
+      <p class="m-0 mt-0.5 flex items-center gap-1.5 truncate text-sm text-muted-color">
+        <i class="pi pi-envelope text-xs" aria-hidden="true"></i>
+        <span class="truncate">{{ user().email }}</span>
+      </p>
+      <p class="m-0 mt-0.5 text-xs text-muted-color">
+        @if (user().lastLoginAt) {
+          Último acceso: {{ user().lastLoginAt | date: 'd MMM y, HH:mm' }}
+        } @else {
+          Aún no ha entrado
+        }
+      </p>
     </div>
 
     <div class="flex flex-wrap gap-1.5">
-      @for (role of user().roles; track role.id) {
-        <span class="rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary dark:bg-primary-500/10">{{ role.name }}</span>
-      }
+      <span class="rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary dark:bg-primary-500/10">{{ roleLabel() }}</span>
       @if (!user().active) {
-        <span class="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">Inactivo</span>
+        <span class="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">Desactivado</span>
       }
-      @if (!user().passwordSet) {
+      @if (user().mustChangePassword) {
         <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
-          Sin contraseña
+          Contraseña temporal
         </span>
       }
     </div>
   </div>
 
-  <app-icon-button icon="pi-eye" [tooltip]="detailTooltip()" (clicked)="detailRequested.emit(user())" />
-
-
-  <ng-container *appHasRole="writeRoles">
-    <app-icon-button icon="pi-key" [tooltip]="resetTooltip()" [disabled]="busy()" (clicked)="resetRequested.emit(user())" />
-  </ng-container>
+  <div class="flex shrink-0 items-center gap-1">
+    <p-button
+      icon="pi pi-pencil"
+      severity="secondary"
+      [text]="true"
+      [rounded]="true"
+      [disabled]="busy()"
+      [attr.aria-label]="'Editar a ' + user().fullName"
+      (onClick)="editRequested.emit(user())"
+    />
+    <p-button
+      icon="pi pi-key"
+      severity="secondary"
+      [text]="true"
+      [rounded]="true"
+      [disabled]="busy()"
+      [attr.aria-label]="'Restablecer la contraseña de ' + user().fullName"
+      (onClick)="resetRequested.emit(user())"
+    />
+    @if (!isSelf()) {
+      <p-button
+        [icon]="user().active ? 'pi pi-ban' : 'pi pi-undo'"
+        [severity]="user().active ? 'danger' : 'secondary'"
+        [text]="true"
+        [rounded]="true"
+        [loading]="busy()"
+        [attr.aria-label]="(user().active ? 'Desactivar a ' : 'Activar a ') + user().fullName"
+        (onClick)="toggleRequested.emit(user())"
+      />
+    }
+  </div>
 </article>

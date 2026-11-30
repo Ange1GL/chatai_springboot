@@ -1,6 +1,6 @@
 # Plan: integrar el frontend (`frontend/`) con el backend Java
 
-Estado: **Fases 0, 1, 2 y 3 hechas** (2026-11-29), probadas en navegador salvo completar y marcar "No asistió"; faltan el resumen del día en Inicio y las fases 4 y 5. Fecha del análisis: 2026-11-29.
+Estado: **Fases 0, 1, 2, 3 y 4 hechas** (2026-11-29), probadas en navegador salvo completar y marcar "No asistió"; faltan el resumen del día en Inicio y la fase 5. Fecha del análisis: 2026-11-29.
 
 ## 1. Punto de partida
 
@@ -84,6 +84,7 @@ Además: `frontend/` **no está en git** (aparece como `??`), la carpeta no tien
 - **Usuarios**: lista por cursor, crear con contraseña temporal, activar o desactivar, restablecer contraseña.
 - **Ajustes técnicos**, **salud del sistema**, **uso de IA** y **auditoría** (login y lista negra).
 - Menú y rutas visibles solo para `SUPERADMIN`.
+- Resultado: `/users` (lista por cursor, alta con contraseña temporal generada en el navegador, editar nombre y rol, activar o desactivar, restablecer contraseña; no te puedes desactivar ni cambiar el rol a ti mismo) y `/system` (estado, uso de IA, formulario de ajustes técnicos y auditoría de accesos y de lista negra con filtro y "Cargar más"). Probado en navegador como superadmin.
 
 ### Fase 5: publicación
 - `ng build` de producción servido por Caddy desde `docker/compose.prod.yaml` (`/api/*` hacia la app, el resto al `index.html`).
