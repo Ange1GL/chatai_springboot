@@ -1,4 +1,4 @@
-# Access and refresh tokens in cookies, with CSRF (backend_java)
+# Access and refresh tokens in cookies, with CSRF (backend)
 
 For a browser client (the future admin panel). Postman, curl, mobile apps and other services keep working with the
 `Authorization: Bearer` header.
@@ -35,7 +35,7 @@ A CSRF failure is `403` with `"code": "CSRF_INVALID"`: fetch `/auth/csrf` again 
 | Run | Command | CSRF | Cookies `Secure` | Tokens in the body |
 |---|---|---|---|---|
 | **Without CSRF** (default, Postman) | `./mvnw spring-boot:run` (profile `dev`) | off | no (plain HTTP) | yes |
-| **With CSRF** locally | the same command, with `APP_CSRF_ENABLED=true` and `APP_TOKENS_IN_BODY=false` in `backend_java/.env` | on | no (plain HTTP) | no |
+| **With CSRF** locally | the same command, with `APP_CSRF_ENABLED=true` and `APP_TOKENS_IN_BODY=false` in `backend/.env` | on | no (plain HTTP) | no |
 | **Production** | `SPRING_PROFILES_ACTIVE=prod` | on | yes | no |
 
 There are only three config files: `application.yaml` (base), `application-dev.yaml` (the "without" mode; its CSRF and body-token settings read

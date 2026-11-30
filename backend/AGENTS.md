@@ -1,4 +1,4 @@
-# AGENTS.md — backend_java
+# AGENTS.md — backend
 
 Spring Boot + Java + PostgreSQL backend for a WhatsApp booking chatbot for a barbershop. Customers book a haircut/beard appointment through chat; an LLM handles the conversation, but the backend decides everything that matters.
 
@@ -69,16 +69,16 @@ In development PostgreSQL runs in Docker (`../docker/compose.yaml`), but the Spr
 - User / password: `admin` / `admin` (local only), database **`barbershop_java`** (separate from `barbershop`, which belongs to the NestJS version, so the two migration histories never mix)
 - JDBC URL: `jdbc:postgresql://localhost:5436/barbershop_java`, set directly in `application-dev.yaml`
 - Create it once: `docker exec barbershop-postgres psql -U admin -d postgres -c "CREATE DATABASE barbershop_java"`
-- The connection is `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` (backend_java/.env), the same names as production; `application-dev.yaml` falls back to the local Docker database when they are unset. Generic names like `DB_URL` can already exist on a developer machine (pointing at another server) and a dev run would then migrate that database, so `DevDatabaseGuard` makes the dev profile refuse to start unless the host is local (`localhost`, `127.0.0.1`, `[::1]`, `host.docker.internal`); `app.dev.allow-remote-database=true` overrides it on purpose.
+- The connection is `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` (backend/.env), the same names as production; `application-dev.yaml` falls back to the local Docker database when they are unset. Generic names like `DB_URL` can already exist on a developer machine (pointing at another server) and a dev run would then migrate that database, so `DevDatabaseGuard` makes the dev profile refuse to start unless the host is local (`localhost`, `127.0.0.1`, `[::1]`, `host.docker.internal`); `app.dev.allow-remote-database=true` overrides it on purpose.
 
 ```bash
-docker compose -f ../docker/compose.yaml up -d   # run from backend_java/
+docker compose -f ../docker/compose.yaml up -d   # run from backend/
 ```
 
 ### Configuration and secrets
 
 - Config lives in exactly three files: `src/main/resources/application.yaml` (the base shared by everything), `application-dev.yaml` (local development: CSRF off, local database, dev users) and `application-prod.yaml` (deployment: CSRF on, Secure cookies, proxy trust, pool and batch tuning, graceful shutdown). A fourth file exists only for the tests (`src/test/resources/application-test.yaml`). Default profile `dev`; production sets `SPRING_PROFILES_ACTIVE=prod`. Optional features (the AI, CSRF in dev) are switched by environment variables, not by extra profiles.
-- In development, credentials go in `backend_java/.env`, loaded with `spring.config.import: optional:file:.env[.properties]`. It is **never committed** (`.gitignore`). Commit `.env.example` with every variable name and safe placeholders, kept in sync whenever a variable is added or removed.
+- In development, credentials go in `backend/.env`, loaded with `spring.config.import: optional:file:.env[.properties]`. It is **never committed** (`.gitignore`). Commit `.env.example` with every variable name and safe placeholders, kept in sync whenever a variable is added or removed.
 - The local database values are the throwaway `admin`/`admin` ones and live in `application-dev.yaml`; `.env` is for everything else. Other secrets (JWT secret, WhatsApp tokens, `DEEPSEEK_API_KEY`) are placed there by the developer: never write them in code, docs, commits, logs or chat, and never invent real-looking values. In production they come from the secrets manager.
 - **Variable names in `.env` and `.env.example` stay in the env style (`UPPER_SNAKE_CASE`, for example `APP_QUEUE_MODE`, `DB_URL`, `WHATSAPP_APP_SECRET`). Never rewrite them as dotted Spring keys (`app.queue.mode`).** A `.env` loaded as a properties file does not map `APP_QUEUE_MODE` to `app.queue.mode` by itself, so each variable is wired in the YAML with a placeholder: `mode: ${APP_QUEUE_MODE:durable}` (with a default for optional settings, without one for required secrets). When adding a variable: pick the env-style name, add the placeholder to `application.yaml`, put it in `.env` and `.env.example`. (Exception: list-shaped settings such as `app.seed.dev-users[n].*` stay dotted.) A comment in `.env` goes on its own line, never after a value.
 - Secrets have **no default** in YAML: `${JWT_SECRET}` not `${JWT_SECRET:changeme}`. Bind configuration to `@ConfigurationProperties` records annotated `@Validated` so the app **fails at startup** if something required is missing. Do not scatter `@Value` or `System.getenv`.

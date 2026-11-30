@@ -1,13 +1,13 @@
 # Pruebas del flujo de WhatsApp (guía corta)
 
-Todo se prepara con **un solo archivo**: `backend_java/db/dev/seed_dev.sql`. Es solo para desarrollo y se puede repetir las veces que quieras.
+Todo se prepara con **un solo archivo**: `backend/db/dev/seed_dev.sql`. Es solo para desarrollo y se puede repetir las veces que quieras.
 
 ## 1. Preparar
 
 1. Base de datos encendida (Docker) y la app corriendo (`./mvnw spring-boot:run`, puerto 8082). Al arrancar crea los usuarios
    `angel@local.dev` (ADMIN) y `angeladmin@local.dev` (SUPERADMIN) con las contraseñas del `.env`.
 2. `ngrok http 8082` y en Meta el webhook `https://<ngrok>/webhooks/whatsapp` con tu token de verificación, suscrito a `messages`.
-3. Cargar catálogo, configuración y datos de prueba (desde `backend_java`):
+3. Cargar catálogo, configuración y datos de prueba (desde `backend`):
 
 ```powershell
 Get-Content db\dev\seed_dev.sql -Raw | docker exec -i barbershop-postgres psql -U admin -d barbershop_java -v ON_ERROR_STOP=1 -1

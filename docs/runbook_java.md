@@ -1,11 +1,11 @@
-# Runbook: backend_java (Spring Boot)
+# Runbook: backend (Spring Boot)
 
 For whoever deploys and operates the WhatsApp booking backend. Written from what the code does today; **the parts marked
 "not tested" have not been run against the real service** (no Supabase, AWS or Meta account was used while building).
 
 ## 1. What runs
 
-One container (`backend_java/Dockerfile`, JRE 25, non-root user `app`, ~450 MB image) that serves the webhook, the admin API
+One container (`backend/Dockerfile`, JRE 25, non-root user `app`, ~450 MB image) that serves the webhook, the admin API
 and the background worker. One small instance (512 MB to 1 GB) is enough. A second instance is possible with the limits in
 section 8. PostgreSQL 17 (Supabase) is the only state. No Redis.
 
@@ -41,7 +41,7 @@ them into the task. To change one, change the variable and restart.
 ## 3. Deploy
 
 1. **Migrate first, with a DDL user, as its own step.** The app runs with `spring.flyway.enabled=false` in prod. Use the Flyway CLI
-   or its Docker image against `backend_java/src/main/resources/db/migration` (V1 to V8 today):
+   or its Docker image against `backend/src/main/resources/db/migration` (V1 to V8 today):
    `docker run --rm -v <path>/db/migration:/flyway/sql flyway/flyway -url=<jdbc> -user=<ddl user> -password=<...> migrate`.
    Migrations only ever add (never edit an applied one), so the previous version of the app keeps working while they run.
    Requires the `btree_gist` extension (`create extension` is in V5: the DDL user needs the right to create it; on Supabase enable it in the dashboard).

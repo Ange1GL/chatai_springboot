@@ -1,4 +1,4 @@
-# Security review: backend_java (phase 12)
+# Security review: backend (phase 12)
 
 What was checked, how, and what is left. A code and test review by the developer (and an AI assistant), **not an external
 penetration test**. Do one before real customer data if the shop's risk needs it.

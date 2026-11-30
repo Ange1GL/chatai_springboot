@@ -3,7 +3,7 @@
 -- Deja: configuración inicial, catálogo, horario y datos de prueba para revisar empalmes (overlap), días llenos, etc.
 -- Los usuarios admin NO van aquí (su contraseña es un hash): los crea DevUsersSeeder con el .env.
 --
--- Uso (desde backend_java):
+-- Uso (desde backend):
 --   Get-Content db\dev\seed_dev.sql -Raw | docker exec -i barbershop-postgres psql -U admin -d barbershop_java -v ON_ERROR_STOP=1 -1
 -- Con tu número de WhatsApp (para probar cancelar, mover, límite de 2 citas, bloqueo):
 --   ... psql -U admin -d barbershop_java -v ON_ERROR_STOP=1 -1 -v mi_numero=5215512345678 -v mi_escenario=una_cita

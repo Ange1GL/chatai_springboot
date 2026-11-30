@@ -1,4 +1,4 @@
-# WhatsApp + AI workflow (backend_java)
+# WhatsApp + AI workflow (backend)
 
 How a customer message travels from WhatsApp to the AI and back, what each step logs, and how it compares with the `bookingai_app`
 reference. Written from the code as it is; **not yet run against the real Meta and DeepSeek services end to end.**

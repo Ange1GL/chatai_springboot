@@ -3,7 +3,7 @@ spring:
     name: chatbotai
   profiles:
     default: dev
-  # Local credentials may live in backend_java/.env (never committed). Real environment variables win over it.
+  # Local credentials may live in backend/.env (never committed). Real environment variables win over it.
   config:
     import: optional:file:.env[.properties]
   threads:
@@ -63,10 +63,10 @@ app:
     daily-token-budget: ${APP_AI_DAILY_TOKEN_BUDGET:200000}
     history-messages: ${APP_AI_HISTORY_MESSAGES:6}
   queue:
-    # Read from the env-style name APP_QUEUE_MODE (also from backend_java/.env). durable: jobs are stored and retried; inline: run right away (tests).
+    # Read from the env-style name APP_QUEUE_MODE (also from backend/.env). durable: jobs are stored and retried; inline: run right away (tests).
     mode: ${APP_QUEUE_MODE:durable}
 
-# WhatsApp Cloud API, the same layout as the bookingai_app reference. Secrets come from environment variables (backend_java/.env in
+# WhatsApp Cloud API, the same layout as the bookingai_app reference. Secrets come from environment variables (backend/.env in
 # development); nothing is stored in the database. Mapped by WhatsAppProperties (webhook) and WhatsAppCloudProperties (cloud).
 whatsapp:
   webhook:

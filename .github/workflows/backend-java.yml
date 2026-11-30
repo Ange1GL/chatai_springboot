@@ -3,9 +3,9 @@ name: backend-java
 on:
   push:
     branches: [main]
-    paths: ['backend_java/**', '.github/workflows/backend-java.yml']
+    paths: ['backend/**', '.github/workflows/backend-java.yml']
   pull_request:
-    paths: ['backend_java/**', '.github/workflows/backend-java.yml']
+    paths: ['backend/**', '.github/workflows/backend-java.yml']
 
 # nothing here needs to write to the repository
 permissions:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 25
     defaults:
       run:
-        working-directory: backend_java
+        working-directory: backend
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -38,7 +38,7 @@ jobs:
         if: failure()
         with:
           name: surefire-reports
-          path: backend_java/target/surefire-reports
+          path: backend/target/surefire-reports
           retention-days: 7
 
   docker:
@@ -51,7 +51,7 @@ jobs:
         with:
           persist-credentials: false
       - name: build the image (not pushed)
-        run: docker build --tag chatbotai:ci backend_java
+        run: docker build --tag chatbotai:ci backend
 
   vulnerabilities:
     name: dependency vulnerabilities (OSV)
@@ -66,4 +66,4 @@ jobs:
         with:
           scan-args: |-
             --recursive
-            backend_java/
+            backend/

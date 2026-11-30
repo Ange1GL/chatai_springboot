@@ -39,7 +39,7 @@ public class DevDatabaseGuard {
         String host = hostOf(jdbcUrl);
         if (host == null || !LOCAL_HOSTS.contains(host.toLowerCase())) {
             throw new IllegalStateException("The dev profile only runs against a local database (localhost, 127.0.0.1, host.docker.internal), but the "
-                    + "datasource host is '" + host + "'. A DB_URL from another project may be set on this machine. Fix DB_URL (backend_java/.env), "
+                    + "datasource host is '" + host + "'. A DB_URL from another project may be set on this machine. Fix DB_URL (backend/.env), "
                     + "or set app.dev.allow-remote-database=true if you really want to migrate that database.");
         }
     }
