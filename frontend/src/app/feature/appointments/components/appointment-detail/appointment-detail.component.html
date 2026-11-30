@@ -1,0 +1,63 @@
+<p-drawer [(visible)]="visible" position="bottom" header="Detalle de la cita" styleClass="h-auto! rounded-t-3xl md:max-w-lg md:mx-auto">
+  @if (appointment(); as item) {
+    <div class="flex flex-col gap-4 pb-4">
+      <div class="flex items-center gap-3">
+        <span
+          class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-primary-400 to-primary-700 text-white"
+          aria-hidden="true"
+        >
+          <i class="pi pi-user text-xl"></i>
+        </span>
+        <div class="min-w-0">
+          <p class="m-0 truncate text-lg font-semibold" [class.line-through]="item.status === 'cancelled'">
+            {{ item.customerName }}
+          </p>
+          <span class="mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium" [class]="style().chip">
+            <i class="pi text-[10px]" [class]="style().icon" aria-hidden="true"></i>
+            {{ style().label }}
+          </span>
+        </div>
+      </div>
+
+      <dl class="m-0 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 text-sm">
+        <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-calendar" aria-hidden="true"></i>Fecha</dt>
+        <dd class="m-0 font-medium">{{ day() }}</dd>
+        <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-clock" aria-hidden="true"></i>Horario</dt>
+        <dd class="m-0 font-medium">{{ range() }}</dd>
+        <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-stopwatch" aria-hidden="true"></i>Duración</dt>
+        <dd class="m-0 font-medium">{{ duration() }}</dd>
+        <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-tag" aria-hidden="true"></i>Servicio</dt>
+        <dd class="m-0 font-medium">
+          @if (full(); as detail) {
+            {{ detail.serviceLabel }}
+          } @else if (loading()) {
+            <p-skeleton width="8rem" height="1rem" />
+          } @else {
+            <span class="text-muted-color">No disponible</span>
+          }
+        </dd>
+        <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-wallet" aria-hidden="true"></i>Precio</dt>
+        <dd class="m-0 font-semibold tabular-nums text-primary">
+          @if (full(); as detail) {
+            {{ detail.price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+          } @else if (loading()) {
+            <p-skeleton width="4rem" height="1rem" />
+          } @else {
+            <span class="font-normal text-muted-color">No disponible</span>
+          }
+        </dd>
+      </dl>
+
+      @if (cancellable()) {
+        <p-button
+          label="Cancelar cita"
+          icon="pi pi-times"
+          severity="danger"
+          [outlined]="true"
+          [fluid]="true"
+          (onClick)="cancelRequested.emit(item)"
+        />
+      }
+    </div>
+  }
+</p-drawer>

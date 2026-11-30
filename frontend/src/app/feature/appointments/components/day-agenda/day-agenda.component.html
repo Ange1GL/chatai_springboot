@@ -1,0 +1,56 @@
+<section class="flex flex-col gap-3" [attr.aria-label]="'Citas del ' + title()">
+  <header class="flex items-baseline justify-between gap-2">
+    <h2 class="m-0 text-base font-semibold">{{ title() }}</h2>
+    @if (!loading()) {
+      <span class="text-sm text-muted-color">{{ countLabel() }}</span>
+    }
+  </header>
+
+  @if (loading()) {
+    @for (row of skeletonRows; track row) {
+      <p-skeleton height="4rem" borderRadius="1rem" />
+    }
+  } @else if (appointments().length === 0) {
+    <div
+      class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-surface px-4 py-8 text-center text-muted-color"
+    >
+      <span class="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary dark:bg-primary-500/10">
+        <i class="pi pi-calendar text-xl" aria-hidden="true"></i>
+      </span>
+      <p class="m-0 font-medium">Sin citas este día</p>
+      <p class="m-0 text-sm">Disfruta tu tiempo libre.</p>
+    </div>
+  } @else {
+    @for (section of sections(); track section.id) {
+      <div class="flex flex-col gap-2" [attr.data-section]="section.id">
+        @if (section.collapsible) {
+          <button
+            type="button"
+            class="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl bg-transparent px-1 text-left text-sm font-semibold text-muted-color"
+            [attr.aria-expanded]="finishedOpen()"
+            [attr.aria-controls]="finishedOpen() ? 'agenda-' + section.id : null"
+            (click)="toggleFinished()"
+          >
+            <span>{{ section.title }} ({{ section.appointments.length }})</span>
+            <i class="pi text-xs" [class]="finishedOpen() ? 'pi-chevron-up' : 'pi-chevron-down'" aria-hidden="true"></i>
+          </button>
+        } @else if (section.showHeader) {
+          <h3 class="m-0 flex items-baseline justify-between px-1 text-sm font-semibold text-muted-color">
+            {{ section.title }}
+            <span class="font-normal">{{ section.appointments.length }}</span>
+          </h3>
+        }
+
+        @if (isOpen(section)) {
+          <ul class="m-0 flex list-none flex-col gap-2 p-0" [id]="'agenda-' + section.id">
+            @for (appointment of section.appointments; track appointment.id) {
+              <li>
+                <app-appointment-card [appointment]="appointment" (selected)="selected.emit($event)" />
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  }
+</section>

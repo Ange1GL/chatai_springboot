@@ -1,0 +1,52 @@
+<form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-5" novalidate>
+  <div class="flex flex-col gap-2">
+    <label for="username" class="text-sm font-medium">Usuario</label>
+    <p-iconfield>
+      <p-inputicon class="pi pi-user" />
+      <input
+        pInputText
+        id="username"
+        formControlName="username"
+        autocomplete="username"
+        placeholder="NombreUsuario"
+        class="w-full"
+        [attr.aria-invalid]="form.controls.username.touched && form.controls.username.invalid"
+      />
+    </p-iconfield>
+    @if (form.controls.username.touched) {
+      @if (form.controls.username.hasError('required')) {
+        <small class="text-red-500">El usuario es obligatorio.</small>
+      } @else if (form.controls.username.hasError('pattern')) {
+        <small class="text-red-500">El usuario no puede contener espacios.</small>
+      }
+    }
+  </div>
+
+  <div class="flex flex-col gap-2">
+    <label for="password" class="text-sm font-medium">Contraseña</label>
+    <p-iconfield>
+      <p-inputicon class="pi pi-lock" />
+      <p-password
+        inputId="password"
+        formControlName="password"
+        [feedback]="false"
+        [toggleMask]="true"
+        autocomplete="current-password"
+        placeholder="••••••••"
+        styleClass="w-full"
+        inputStyleClass="w-full"
+      />
+    </p-iconfield>
+    @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+      <small class="text-red-500">La contraseña es obligatoria.</small>
+    }
+  </div>
+
+  <p-button
+    type="submit"
+    label="Iniciar sesión"
+    icon="pi pi-sign-in"
+    [loading]="loading()"
+    styleClass="w-full border-0 bg-linear-to-r from-primary-500 to-primary-700 hover:from-primary-600 hover:to-primary-800"
+  />
+</form>
