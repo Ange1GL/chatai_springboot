@@ -1,0 +1,8 @@
+# Solo el panel y el Caddyfile entran al contexto: nada del backend, secretos ni salida de build.
+**
+!frontend/**
+!docker/caddy/Caddyfile
+frontend/node_modules
+frontend/dist
+frontend/.angular
+frontend/.env*

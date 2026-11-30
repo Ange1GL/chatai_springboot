@@ -1,10 +1,50 @@
+# Un solo dominio y un solo origen: el panel (Angular) y la API comparten https://{$APP_DOMAIN}.
+# Por eso no hay CORS y la cookie de sesión es de primera parte (SameSite=Lax funciona).
 {$APP_DOMAIN} {
 	encode zstd gzip
 
 	header {
 		-Server
 		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
 	}
 
-	reverse_proxy app:8080
+	# API del panel: /api/auth/login -> app:8080/auth/login (handle_path quita el prefijo /api)
+	handle_path /api/* {
+		reverse_proxy app:8080
+	}
+
+	# Meta llama a la app sin el prefijo /api, y el panel de salud también
+	handle /webhooks/* {
+		reverse_proxy app:8080
+	}
+	handle /actuator/health/* {
+		reverse_proxy app:8080
+	}
+
+	# Todo lo demás es el panel. Las rutas de Angular (/appointments, /users...) caen en index.html
+	handle {
+		root * /srv
+
+		# Archivos con extensión: salen tal cual o dan 404 (un .js que no existe NUNCA debe devolver index.html).
+		# Los .js y .css llevan hash en el nombre, así que se pueden guardar un año.
+		@file path_regexp file \.[A-Za-z0-9]+$
+		handle @file {
+			@hashed {
+				path *.js *.css
+				file
+			}
+			header @hashed Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+
+		# Rutas del panel (/users, /appointments...): index.html, sin caché para que un despliegue nuevo se vea al recargar
+		handle {
+			header Cache-Control "no-cache"
+			try_files {path}/index.html /index.html
+			file_server
+		}
+	}
 }

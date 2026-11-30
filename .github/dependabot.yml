@@ -15,6 +15,21 @@ updates:
     commit-message:
       prefix: "build(docker)"
 
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build(deps)"
+
+  - package-ecosystem: docker
+    directory: /docker/caddy
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build(docker)"
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

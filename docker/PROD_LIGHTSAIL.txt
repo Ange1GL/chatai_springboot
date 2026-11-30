@@ -4,7 +4,8 @@ PRODUCCIÓN EN UN SOLO SERVIDOR (pensado para Amazon Lightsail)
 Archivos de esta carpeta que usa producción:
 
   compose.prod.yaml     los 4 contenedores y cómo se conectan
-  caddy/Caddyfile       el proxy con HTTPS automático
+  caddy/Dockerfile      compila el panel Angular y lo mete en la imagen de Caddy
+  caddy/Caddyfile       HTTPS automático, sirve el panel y manda /api a la app
   .env.prod.example     plantilla de secretos (se copia a .env.prod en el servidor)
   compose.yaml          NO es este: es solo para desarrollo local (usuario admin/admin, puerto abierto)
 
@@ -45,7 +46,15 @@ app  (tu Spring Boot)
   - Sin "ports": nadie desde internet le habla directo; solo Caddy.
   - mem_limit 1g con MaxRAMPercentage=75 (viene en el Dockerfile): el heap de Java queda ~750 MB y no se come el servidor.
 
-caddy  (proxy inverso)
+caddy  (panel + proxy inverso)
+  - Una sola imagen (docker/caddy/Dockerfile): compila el panel Angular (frontend/) y lo sirve como archivos estáticos.
+  - UN solo dominio y un solo origen. Rutas:
+       /api/*           -> app (Caddy quita el prefijo: /api/auth/login llega como /auth/login)
+       /webhooks/*      -> app (Meta llama sin /api)
+       /actuator/health/* -> app
+       todo lo demás    -> el panel (las rutas de Angular caen en index.html)
+    Como panel y API comparten origen no hay CORS (HOST_CORS vacío) y la cookie SameSite=Lax funciona.
+  - La cookie de refresco viaja solo a /api/auth (application-prod.yaml, refresh-path). No lo cambies sin cambiar el prefijo de Caddy.
   - Es lo único expuesto: puertos 80 y 443.
   - Saca y renueva solo el certificado de Let's Encrypt para el dominio de APP_DOMAIN. Sin https las cookies Secure no
     funcionarían y el login del navegador fallaría.
@@ -77,7 +86,7 @@ caddy  (proxy inverso)
 ---------------------------------
 
   1. Crea la instancia (Linux, 2 GB+), asigna la IP estática y abre los puertos de la sección 3.
-  2. En tu proveedor de dominio crea un registro DNS tipo A: api.tu-dominio.com -> la IP estática.
+  2. En tu proveedor de dominio crea un registro DNS tipo A: tu-dominio.com -> la IP estática.
   3. Instala Docker y Docker Compose en la instancia, y clona el repositorio.
   4. En la carpeta docker/ :
        cp .env.prod.example .env.prod
@@ -90,10 +99,10 @@ caddy  (proxy inverso)
   6. Revisa:
        docker compose --env-file .env.prod -f compose.prod.yaml ps
        docker compose --env-file .env.prod -f compose.prod.yaml logs migrate
-       curl https://api.tu-dominio.com/actuator/health/readiness      (debe decir UP)
-  7. Entra con tu superadmin (te pedirá cambiar la contraseña) y crea los demás usuarios con POST /admin/users.
+       curl https://tu-dominio.com/actuator/health/readiness      (debe decir UP)
+  7. Abre https://tu-dominio.com , entra con tu superadmin (te pedirá cambiar la contraseña) y crea los demás usuarios en la pantalla Usuarios.
   8. Borra las tres líneas APP_SEED_SUPERADMIN_* de .env.prod (ya no hacen falta; si ya existe un superadmin la app las ignora).
-  9. En la consola de Meta pon el webhook:  https://api.tu-dominio.com/webhooks/whatsapp  y el mismo WHATSAPP_VERIFY_TOKEN.
+  9. En la consola de Meta pon el webhook:  https://tu-dominio.com/webhooks/whatsapp  y el mismo WHATSAPP_VERIFY_TOKEN.
 
 
 5. ACTUALIZAR A UNA VERSIÓN NUEVA

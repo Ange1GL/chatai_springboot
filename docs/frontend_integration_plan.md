@@ -1,6 +1,6 @@
 # Plan: integrar el frontend (`frontend/`) con el backend Java
 
-Estado: **Fases 0, 1, 2, 3 y 4 hechas** (2026-11-29), probadas en navegador salvo completar y marcar "No asistió"; faltan el resumen del día en Inicio y la fase 5. Fecha del análisis: 2026-11-29.
+Estado: **Fases 0 a 5 hechas** (2026-11-29), probadas en navegador salvo completar y marcar "No asistió"; falta el resumen del día en Inicio y desplegar en el servidor real. Fecha del análisis: 2026-11-29.
 
 ## 1. Punto de partida
 
@@ -86,7 +86,8 @@ Además: `frontend/` **no está en git** (aparece como `??`), la carpeta no tien
 - Menú y rutas visibles solo para `SUPERADMIN`.
 - Resultado: `/users` (lista por cursor, alta con contraseña temporal generada en el navegador, editar nombre y rol, activar o desactivar, restablecer contraseña; no te puedes desactivar ni cambiar el rol a ti mismo) y `/system` (estado, uso de IA, formulario de ajustes técnicos y auditoría de accesos y de lista negra con filtro y "Cargar más"). Probado en navegador como superadmin.
 
-### Fase 5: publicación
+### Fase 5: publicación (hecha en lo técnico: falta desplegar en el servidor real)
+- Resultado: `docker/caddy/Dockerfile` compila el panel y lo mete en Caddy; `Caddyfile` sirve el panel, manda `/api/*` (sin prefijo), `/webhooks/*` y `/actuator/health/*` a la app; `refresh-path=/api/auth` en `application-prod.yaml`; workflow `frontend.yml` (build, tests, `npm audit`, imagen) y Dependabot npm. Plan original:
 - `ng build` de producción servido por Caddy desde `docker/compose.prod.yaml` (`/api/*` hacia la app, el resto al `index.html`).
 - `refresh-path` de la cookie ajustado; `HOST_CORS` vacío (mismo origen).
 - Frontend en `dependabot.yml` (npm) y `npm audit` / OSV en el CI.

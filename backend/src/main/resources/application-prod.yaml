@@ -5,12 +5,11 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
-  flyway:
-    enabled: false
-  datasource:
     hikari:
       connection-timeout: 10000        # ms: fail fast when the pool is exhausted instead of queueing for 30 s
       leak-detection-threshold: 20000  # ms: log connections held longer than 20 s
+  flyway:
+    enabled: false
   jpa:
     properties:
       hibernate:
@@ -51,6 +50,9 @@ app:
     tokens-in-body: false    # tokens only in HttpOnly cookies, never where JavaScript can read them
     cookie:
       secure: true
+      # the panel calls /api/auth/* and Caddy strips /api before the app, so the refresh cookie must travel to /api/auth
+      refresh-path: ${COOKIE_REFRESH_PATH:/api/auth}
       same-site: ${COOKIE_SAME_SITE:Lax}     # Strict if the SPA and the API share a site; None (needs HTTPS) if they do not
-    # exact origins of the web panel, comma separated (no "*"): HOST_CORS=https://panel.example.com
+    # The panel is served from the same origin as the API (Caddy), so this stays empty. Only for a panel on another domain:
+    # exact origins, comma separated (no "*"): HOST_CORS=https://panel.example.com
     cors-allowed-origins: ${HOST_CORS:}

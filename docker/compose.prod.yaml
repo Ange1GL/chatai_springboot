@@ -78,9 +78,12 @@ services:
       - no-new-privileges:true
     logging: *logging
 
-  # HTTPS automático (Let's Encrypt) y proxy hacia la app. Es lo único expuesto a internet.
+  # HTTPS automático (Let's Encrypt), el panel Angular ya compilado y el proxy /api hacia la app.
+  # Es lo único expuesto a internet. La imagen se construye del repo (docker/caddy/Dockerfile): compila el panel y lo lleva dentro.
   caddy:
-    image: caddy:2-alpine
+    build:
+      context: ..
+      dockerfile: docker/caddy/Dockerfile
     restart: unless-stopped
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?define APP_DOMAIN en .env.prod}
@@ -88,7 +91,6 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
