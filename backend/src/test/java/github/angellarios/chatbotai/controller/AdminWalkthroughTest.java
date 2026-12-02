@@ -11,6 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import github.angellarios.chatbotai.ApiTestSupport;
 import github.angellarios.chatbotai.model.UserRole;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -130,18 +133,26 @@ class AdminWalkthroughTest extends ApiTestSupport {
 
     @Test
     void aTimeBlockFreesNothingButClosesTheSlotsAndCanBeRemoved() throws Exception {
-        String before = mvc.perform(as(get("/admin/availability?service=HAIRCUT&date=2026-12-01"), owner)).andReturn().getResponse().getContentAsString();
+        // a block must end in the future, so the day is relative to today (a fixed date turned red the day it became past);
+        // two days ahead keeps it inside the booking window and clear of the minimum lead time, and Sunday is closed by default
+        LocalDate dayAhead = LocalDate.now(ZoneOffset.UTC).plusDays(2);
+        if (dayAhead.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            dayAhead = dayAhead.plusDays(1);
+        }
+        String day = dayAhead.toString();
+        String availability = "/admin/availability?service=HAIRCUT&date=" + day;
+        String before = mvc.perform(as(get(availability), owner)).andReturn().getResponse().getContentAsString();
 
         var created = mvc.perform(as(json(post("/admin/time-blocks"),
-                "{\"startsAt\":\"2026-12-01T15:00:00Z\",\"endsAt\":\"2026-12-01T19:00:00Z\",\"reason\":\"Cita médica\"}"), owner))
+                "{\"startsAt\":\"" + day + "T15:00:00Z\",\"endsAt\":\"" + day + "T19:00:00Z\",\"reason\":\"Cita médica\"}"), owner))
                 .andExpect(status().isCreated()).andReturn();
-        String during = mvc.perform(as(get("/admin/availability?service=HAIRCUT&date=2026-12-01"), owner)).andReturn().getResponse().getContentAsString();
+        String during = mvc.perform(as(get(availability), owner)).andReturn().getResponse().getContentAsString();
         assertThat(during).isNotEqualTo(before);
 
-        mvc.perform(as(json(post("/admin/time-blocks"), "{\"startsAt\":\"2026-12-01T19:00:00Z\",\"endsAt\":\"2026-12-01T15:00:00Z\"}"), owner))
+        mvc.perform(as(json(post("/admin/time-blocks"), "{\"startsAt\":\"" + day + "T19:00:00Z\",\"endsAt\":\"" + day + "T15:00:00Z\"}"), owner))
                 .andExpect(status().isBadRequest());
         mvc.perform(as(delete("/admin/time-blocks/" + read(created, "$.id")), owner)).andExpect(status().isNoContent());
-        String after = mvc.perform(as(get("/admin/availability?service=HAIRCUT&date=2026-12-01"), owner)).andReturn().getResponse().getContentAsString();
+        String after = mvc.perform(as(get(availability), owner)).andReturn().getResponse().getContentAsString();
         assertThat(after).isEqualTo(before);
         mvc.perform(as(delete("/admin/time-blocks/999999"), owner)).andExpect(status().isNotFound());
     }
