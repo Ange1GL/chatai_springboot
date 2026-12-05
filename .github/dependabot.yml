@@ -30,6 +30,13 @@ updates:
     commit-message:
       prefix: "build(docker)"
 
+  - package-ecosystem: docker
+    directory: /docker/migrate
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build(docker)"
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

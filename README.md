@@ -16,15 +16,16 @@ cd frontend; npm ci; npx ng serve                    # panel en http://localhost
 
 ## Producción (un solo servidor)
 
-`docker/compose.prod.yaml` levanta PostgreSQL, las migraciones (Flyway), la app y Caddy. Caddy compila y sirve el panel y reenvía `/api/*` a la app, todo bajo un solo dominio con HTTPS automático.
+`docker/compose.prod.yaml` levanta PostgreSQL, las migraciones (Flyway), la app y Caddy. Caddy sirve el panel y reenvía `/api/*` a la app, todo bajo un solo dominio con HTTPS automático.
 
-```powershell
-cd docker
-cp .env.prod.example .env.prod      # llena los valores (APP_DOMAIN, secretos)
-docker compose --env-file .env.prod -f compose.prod.yaml up -d --build
+El servidor no tiene el código ni compila nada: cada push a `main` pasa los CI, GitHub Actions construye tres imágenes (`chatbotai-app`, `chatbotai-migrate`, `chatbotai-caddy`), las publica en `ghcr.io` con el SHA del commit como etiqueta y el servidor descarga esa etiqueta por SSH. En el servidor solo viven `compose.prod.yaml`, `.env.prod` y `.image.env` (la etiqueta en uso) dentro de `~/chatbotai`.
+
+```bash
+cd ~/chatbotai
+docker compose --env-file .env.prod --env-file .image.env -f compose.prod.yaml ps
 ```
 
-Guía completa (Lightsail, DNS, respaldos, actualizar): `docker/PROD_LIGHTSAIL.txt`. Operación: `docs/runbook_java.md`.
+Guía completa (Lightsail, DNS, primer despliegue, rollback, respaldos): `docker/PROD_LIGHTSAIL.txt`. Operación: `docs/runbook_java.md`.
 
 ## Documentación
 

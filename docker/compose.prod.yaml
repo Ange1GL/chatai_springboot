@@ -1,8 +1,10 @@
 name: chatbotai-prod
 
 # Producción en UN solo servidor (pensado para Amazon Lightsail). Léelo junto con docker/PROD_LIGHTSAIL.txt, que explica cada decisión.
-# Uso (desde la carpeta docker/ del servidor):
-#   docker compose --env-file .env.prod -f compose.prod.yaml up -d --build
+# El servidor NO compila nada ni tiene el código: descarga imágenes que GitHub Actions construye y publica en ghcr.io
+# (app, migrate y caddy), todas con la misma etiqueta = el SHA del commit. Esa etiqueta vive en .image.env, que escribe el deploy.
+# Uso (desde ~/chatbotai en el servidor, donde están este archivo, .env.prod y .image.env):
+#   docker compose --env-file .env.prod --env-file .image.env -f compose.prod.yaml up -d
 
 services:
   postgres:
@@ -37,7 +39,7 @@ services:
 
   # Paso de un solo uso: aplica las migraciones (V1..Vn) y se apaga. La app va con flyway apagado en prod.
   migrate:
-    image: flyway/flyway:11
+    image: ${IMAGE_REGISTRY:-ghcr.io/ange1gl}/chatbotai-migrate:${IMAGE_TAG:?falta IMAGE_TAG en .image.env}
     command: ["migrate"]
     restart: "no"
     environment:
@@ -45,8 +47,6 @@ services:
       FLYWAY_USER: ${POSTGRES_USER}
       FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
       FLYWAY_CONNECT_RETRIES: "10"
-    volumes:
-      - ../backend/src/main/resources/db/migration:/flyway/sql:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,8 +57,7 @@ services:
     logging: *logging
 
   app:
-    build:
-      context: ../backend
+    image: ${IMAGE_REGISTRY:-ghcr.io/ange1gl}/chatbotai-app:${IMAGE_TAG:?falta IMAGE_TAG en .image.env}
     restart: unless-stopped
     env_file: .env.prod
     environment:
@@ -79,11 +78,9 @@ services:
     logging: *logging
 
   # HTTPS automático (Let's Encrypt), el panel Angular ya compilado y el proxy /api hacia la app.
-  # Es lo único expuesto a internet. La imagen se construye del repo (docker/caddy/Dockerfile): compila el panel y lo lleva dentro.
+  # Es lo único expuesto a internet. La imagen se construye en CI (docker/caddy/Dockerfile): compila el panel y lo lleva dentro.
   caddy:
-    build:
-      context: ..
-      dockerfile: docker/caddy/Dockerfile
+    image: ${IMAGE_REGISTRY:-ghcr.io/ange1gl}/chatbotai-caddy:${IMAGE_TAG:?falta IMAGE_TAG en .image.env}
     restart: unless-stopped
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?define APP_DOMAIN en .env.prod}

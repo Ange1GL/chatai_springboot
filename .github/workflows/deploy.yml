@@ -1,13 +1,14 @@
 name: deploy
 
-# Every push to main: run both CI workflows, and only if they pass update the production server over SSH.
-# Setup (secrets, deploy key): docker/PROD_LIGHTSAIL.txt, section 8.
+# Every push to main: run both CI workflows; if they pass, build the three production images (app, migrate, caddy), publish
+# them to GitHub Container Registry tagged with the commit SHA, and tell the server over SSH to pull exactly that tag.
+# The server holds no source code and compiles nothing. Setup (secrets, deploy key, server folder): docker/PROD_LIGHTSAIL.txt, section 8.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-# nothing here needs to write to the repository
+# nothing here needs to write to the repository; the one job that publishes images asks for packages: write on its own
 permissions:
   contents: read
 
@@ -23,13 +24,67 @@ jobs:
   frontend:
     uses: ./.github/workflows/frontend.yml
 
+  images:
+    name: publish image (${{ matrix.image }})
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - image: app
+            context: backend
+            dockerfile: backend/Dockerfile
+          - image: migrate
+            context: .
+            dockerfile: docker/migrate/Dockerfile
+          - image: caddy
+            context: .
+            dockerfile: docker/caddy/Dockerfile
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # image names must be lowercase
+      - name: image name
+        id: name
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/chatbotai-${{ matrix.image }}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.name.outputs.ref }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
   deploy:
     name: deploy to the server
-    needs: [backend, frontend]
+    needs: images
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
     steps:
+      # only the compose file travels to the server; everything else is already in the images
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: docker/compose.prod.yaml
+          sparse-checkout-cone-mode: false
+
       - name: prepare the SSH key
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -41,42 +96,69 @@ jobs:
           # the server's host key is pinned: a different machine answering on that name is refused
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
-      - name: update and restart on the server
+      - name: send the compose file
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          TARGET_SHA: ${{ github.sha }}
+        run: |
+          scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            docker/compose.prod.yaml "$DEPLOY_USER@$DEPLOY_HOST:chatbotai/compose.prod.yaml"
+
+      - name: pull the new images and restart
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          TARGET_TAG: ${{ github.sha }}
         run: |
           ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "$TARGET_SHA" <<'REMOTE'
+            "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "$TARGET_TAG" <<'REMOTE'
           set -euo pipefail
           target="$1"
-          cd ~/chatai_springboot
-          previous="$(git rev-parse HEAD)"
-          echo "server at $previous, deploying $target"
+          cd ~/chatbotai
+          test -f .env.prod || { echo "missing ~/chatbotai/.env.prod (see docker/PROD_LIGHTSAIL.txt, section 4)"; exit 1; }
 
-          # fast-forward only: refuses (and fails the deploy) if the server's checkout has diverged
-          git fetch --quiet origin main
-          git merge --ff-only "$target"
+          previous=""
+          if [ -f .image.env ]; then previous="$(grep '^IMAGE_TAG=' .image.env | cut -d= -f2-)"; fi
+          echo "server runs '${previous:-nothing}', deploying $target"
 
-          cd docker
           # </dev/null: the script arrives on stdin and a docker command must not swallow the rest of it
-          compose() { docker compose --env-file .env.prod -f compose.prod.yaml "$@" </dev/null; }
-          # the image is built first: if the build fails the running containers are left untouched
-          compose up -d --build
-
+          compose() { docker compose --env-file .env.prod --env-file .image.env -f compose.prod.yaml "$@" </dev/null; }
+          set_tag() { printf 'IMAGE_TAG=%s\n' "$1" > .image.env; }
           domain="$(grep '^APP_DOMAIN=' .env.prod | cut -d= -f2-)"
-          for attempt in $(seq 1 30); do
-            if curl -fsS --max-time 5 "https://$domain/actuator/health/readiness" | grep -q '"UP"'; then
-              echo "healthy after attempt $attempt"
-              docker image prune -f >/dev/null
-              exit 0
-            fi
-            sleep 4
-          done
+          healthy() {
+            for attempt in $(seq 1 30); do
+              if curl -fsS --max-time 5 "https://$domain/actuator/health/readiness" | grep -q '"UP"'; then
+                echo "healthy after attempt $attempt"
+                return 0
+              fi
+              sleep 4
+            done
+            return 1
+          }
+
+          set_tag "$target"
+          # the images are downloaded first: if that fails the running containers are left untouched
+          if ! compose pull --quiet; then
+            echo "could not pull the images for $target (are the GHCR packages public?)"
+            if [ -n "$previous" ]; then set_tag "$previous"; fi
+            exit 1
+          fi
+          compose up -d --remove-orphans
+
+          if healthy; then
+            # keep images unused for less than a week so a rollback does not need to download again
+            docker image prune -af --filter "until=168h" >/dev/null
+            exit 0
+          fi
 
           echo "NOT healthy after the deploy. Last app logs:"
           compose logs --no-color --tail 80 app
-          echo "To go back: on the server run 'git checkout $previous' in ~/chatai_springboot and 'docker compose --env-file .env.prod -f compose.prod.yaml up -d --build' in docker/"
+          # migrations only add, so the previous version runs fine on the migrated database
+          if [ -n "$previous" ] && [ "$previous" != "$target" ]; then
+            echo "rolling back to $previous"
+            set_tag "$previous"
+            compose up -d --remove-orphans
+            if healthy; then echo "rolled back to $previous"; else echo "ROLLBACK ALSO UNHEALTHY: check the server"; fi
+          fi
           exit 1
           REMOTE

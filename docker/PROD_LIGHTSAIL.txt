@@ -3,11 +3,17 @@ PRODUCCIÓN EN UN SOLO SERVIDOR (pensado para Amazon Lightsail)
 
 Archivos de esta carpeta que usa producción:
 
-  compose.prod.yaml     los 4 contenedores y cómo se conectan
-  caddy/Dockerfile      compila el panel Angular y lo mete en la imagen de Caddy
+  compose.prod.yaml     los 4 contenedores y cómo se conectan (usa imágenes de ghcr.io, no construye nada)
+  caddy/Dockerfile      compila el panel Angular y lo mete en la imagen de Caddy (lo construye GitHub Actions)
   caddy/Caddyfile       HTTPS automático, sirve el panel y manda /api a la app
+  migrate/Dockerfile    Flyway con las migraciones V1..Vn dentro (lo construye GitHub Actions)
   .env.prod.example     plantilla de secretos (se copia a .env.prod en el servidor)
   compose.yaml          NO es este: es solo para desarrollo local (usuario admin/admin, puerto abierto)
+
+El servidor NO tiene el repositorio. Solo tiene la carpeta ~/chatbotai con tres archivos:
+  compose.prod.yaml     lo copia el deploy en cada despliegue
+  .env.prod             tus secretos, los creas tú una vez
+  .image.env            IMAGE_TAG=<sha del commit>; lo escribe el deploy y es la versión que corre
 
 Por qué un solo servidor: la app la usa un solo negocio con sus clientes, así que no hace falta balanceador,
 base administrada ni varios nodos. Todo eso cuesta más que el servidor mismo. Aquí pagas una instancia y listo.
@@ -29,7 +35,8 @@ postgres  (PostgreSQL 17, en contenedor)
 
 migrate  (Flyway, un solo uso)
   - En producción la app corre con Flyway APAGADO a propósito (application-prod.yaml): migrar y operar son permisos distintos.
-    Este contenedor aplica las migraciones V1..Vn de backend/src/main/resources/db/migration y se apaga.
+    Este contenedor (imagen chatbotai-migrate, Flyway con los .sql ya dentro) aplica las migraciones V1..Vn de
+    backend/src/main/resources/db/migration y se apaga. Su etiqueta es la misma que la de la app: nunca corren versiones mezcladas.
   - Hibernate NO crea tablas (ddl-auto=validate): solo verifica que el esquema coincida. Si no corre este paso, la app no arranca.
   - Espera a que postgres esté "healthy" (depends_on) y reintenta la conexión 10 veces.
   - Es repetible: si mañana agregas una V12, vuelves a hacer "up" y aplica solo esa. El historial queda en la tabla
@@ -38,7 +45,7 @@ migrate  (Flyway, un solo uso)
     solo arranca si las migraciones salieron bien.
 
 app  (tu Spring Boot)
-  - Se construye del Dockerfile de backend/ (JDK 25 compila, JRE 25 ejecuta, usuario sin privilegios, sin secretos en la imagen).
+  - Imagen chatbotai-app, construida en CI del Dockerfile de backend/ (JDK 25 compila, JRE 25 ejecuta, usuario sin privilegios, sin secretos en la imagen).
   - Perfil prod: cookies Secure, CSRF activo, tokens solo en cookies HttpOnly. Por eso REQUIERE https (ver Caddy).
   - PORT=8080: la app por defecto escucha en 8082, pero el Dockerfile y su healthcheck miran el 8080.
   - DB_URL/DB_USERNAME/DB_PASSWORD se arman aquí desde las variables POSTGRES_*, para escribir cada dato una sola vez.
@@ -47,7 +54,7 @@ app  (tu Spring Boot)
   - mem_limit 1g con MaxRAMPercentage=75 (viene en el Dockerfile): el heap de Java queda ~750 MB y no se come el servidor.
 
 caddy  (panel + proxy inverso)
-  - Una sola imagen (docker/caddy/Dockerfile): compila el panel Angular (frontend/) y lo sirve como archivos estáticos.
+  - Imagen chatbotai-caddy (docker/caddy/Dockerfile, construida en CI): lleva el panel Angular ya compilado y lo sirve como archivos estáticos.
   - UN solo dominio y un solo origen. Rutas:
        /api/*           -> app (Caddy quita el prefijo: /api/auth/login llega como /auth/login)
        /webhooks/*      -> app (Meta llama sin /api)
@@ -68,7 +75,8 @@ caddy  (panel + proxy inverso)
 -------------------------------------
 
   - 2 GB de RAM como mínimo. Con 1 GB, Java + PostgreSQL + la compilación no caben.
-  - Construir la imagen (Maven) gasta bastante memoria. Agrega 1 GB de swap en el servidor para ese momento.
+  - Las imágenes se construyen en GitHub Actions, no en el servidor: ya no hace falta memoria extra ni swap para compilar.
+    El servidor solo descarga imágenes.
   - Confirma el precio actual en la página de Lightsail; cambia con el tiempo.
   - Pide una IP estática y asígnala a la instancia (es gratis mientras esté asignada).
 
@@ -87,18 +95,21 @@ caddy  (panel + proxy inverso)
 
   1. Crea la instancia (Linux, 2 GB+), asigna la IP estática y abre los puertos de la sección 3.
   2. En tu proveedor de dominio crea un registro DNS tipo A: tu-dominio.com -> la IP estática.
-  3. Instala Docker y Docker Compose en la instancia, y clona el repositorio.
-  4. En la carpeta docker/ :
-       cp .env.prod.example .env.prod
+  3. Instala Docker y Docker Compose en la instancia. NO clones el repositorio.
+  4. Crea la carpeta de despliegue y tus secretos (desde tu máquina copia docker/.env.prod.example y docker/compose.prod.yaml):
+       mkdir -p ~/chatbotai && cd ~/chatbotai
+       (sube .env.prod.example como .env.prod y compose.prod.yaml a esta carpeta)
        chmod 600 .env.prod
      Llena .env.prod. Genera secretos con:  openssl rand -hex 32   (y JWT con: openssl rand -base64 48)
      Para el PRIMER arranque descomenta y llena APP_SEED_SUPERADMIN_EMAIL / _PASSWORD / _FULL_NAME (12+ caracteres).
-  5. Levanta todo:
-       docker compose --env-file .env.prod -f compose.prod.yaml up -d --build
+  5. Levanta todo. Lo normal es dejar que lo haga el despliegue automático (sección 8: haz un push a main o corre el workflow a mano).
+     A mano, con el SHA de un commit cuyas imágenes ya estén publicadas:
+       echo "IMAGE_TAG=<sha completo del commit>" > .image.env
+       docker compose --env-file .env.prod --env-file .image.env -f compose.prod.yaml up -d
      Orden real: postgres -> migrate (crea las tablas vacías) -> app (crea tu superadmin) -> caddy.
   6. Revisa:
-       docker compose --env-file .env.prod -f compose.prod.yaml ps
-       docker compose --env-file .env.prod -f compose.prod.yaml logs migrate
+       docker compose --env-file .env.prod --env-file .image.env -f compose.prod.yaml ps
+       docker compose --env-file .env.prod --env-file .image.env -f compose.prod.yaml logs migrate
        curl https://tu-dominio.com/actuator/health/readiness      (debe decir UP)
   7. Abre https://tu-dominio.com , entra con tu superadmin (te pedirá cambiar la contraseña) y crea los demás usuarios en la pantalla Usuarios.
   8. Borra las tres líneas APP_SEED_SUPERADMIN_* de .env.prod (ya no hacen falta; si ya existe un superadmin la app las ignora).
@@ -108,11 +119,14 @@ caddy  (panel + proxy inverso)
 5. ACTUALIZAR A UNA VERSIÓN NUEVA
 ---------------------------------
 
-     git pull
-     docker compose --env-file .env.prod -f compose.prod.yaml up -d --build
+  Normalmente no haces nada: cada push a main despliega solo (sección 8). A mano, desde ~/chatbotai:
+
+     echo "IMAGE_TAG=<sha completo del commit>" > .image.env
+     docker compose --env-file .env.prod --env-file .image.env -f compose.prod.yaml pull
+     docker compose --env-file .env.prod --env-file .image.env -f compose.prod.yaml up -d
 
   Las migraciones nuevas se aplican solas antes de que arranque la app. Las migraciones solo agregan, así que si algo sale mal
-  puedes volver a la versión anterior de la app (git checkout + el mismo comando) sin deshacer la base.
+  puedes volver a la versión anterior de la app (poner su SHA en .image.env y repetir el up -d) sin deshacer la base.
 
 
 6. RESPALDOS (no los saltes: aquí la base es un contenedor, no un servicio administrado)
@@ -141,14 +155,23 @@ caddy  (panel + proxy inverso)
   Cada push a main corre .github/workflows/deploy.yml:
 
     1. Corre los dos CI (backend-java.yml y frontend.yml, llamados como workflows reutilizables).
-    2. Solo si AMBOS pasan, entra al servidor por SSH y ejecuta: git fetch, git merge --ff-only <commit>,
-       docker compose up -d --build, y revisa /actuator/health/readiness (hasta ~2 minutos).
-    3. Si la app no queda sana, el job falla, imprime los últimos logs y la forma de volver al commit anterior.
+    2. Solo si AMBOS pasan, construye las 3 imágenes (app, migrate, caddy) y las publica en ghcr.io/<dueño>/chatbotai-*
+       con el SHA del commit como etiqueta. Este es el único job con permiso packages: write (usa el GITHUB_TOKEN automático).
+    3. Copia compose.prod.yaml al servidor por SCP, entra por SSH, escribe IMAGE_TAG=<sha> en ~/chatbotai/.image.env,
+       hace "compose pull" y "compose up -d", y revisa /actuator/health/readiness (hasta ~2 minutos).
+    4. Si la app no queda sana, imprime los últimos logs, vuelve sola a la etiqueta anterior y el job termina en rojo.
+       Es seguro porque las migraciones solo agregan: la versión anterior corre bien sobre la base ya migrada.
 
-  Los pull requests (incluidos los de Dependabot) solo corren el CI: nunca despliegan ni ven los secretos.
-  Un deploy a la vez (concurrency); si construir la imagen falla, los contenedores que corren no se tocan.
-  Sin rollback automático a propósito: un "git reset --hard" en el servidor podría borrar cambios locales.
-  Volver atrás a mano:  git checkout <commit anterior>  y  docker compose --env-file .env.prod -f compose.prod.yaml up -d --build
+  Los pull requests (incluidos los de Dependabot) solo corren el CI: nunca publican imágenes, despliegan ni ven los secretos.
+  Un deploy a la vez (concurrency). Si "pull" falla (por ejemplo el paquete aún es privado), los contenedores que corren no se tocan.
+  Las imágenes se identifican por el SHA del commit, así que volver atrás es cambiar una etiqueta, no recompilar.
+  Volver atrás a mano: poner el SHA anterior en ~/chatbotai/.image.env y repetir "compose up -d" (sección 5).
+
+  Visibilidad de los paquetes: el repositorio es público y las imágenes no llevan secretos (todo entra por .env.prod), así que los
+  tres paquetes se dejan PÚBLICOS y el servidor no necesita ninguna credencial para descargarlos. Después del primer push:
+  GitHub > tu perfil > Packages > cada paquete (chatbotai-app, -migrate, -caddy) > Package settings > Change visibility > Public.
+  Si algún día el repositorio pasa a privado, los paquetes también deben serlo (el jar se descompila) y el servidor necesitará
+  "docker login ghcr.io" con un token que solo tenga read:packages.
 
   Secretos (GitHub > Settings > Environments > production, o secretos del repositorio):
 
@@ -161,6 +184,11 @@ caddy  (panel + proxy inverso)
   agrega la parte PÚBLICA (deploy_key.pub) a ~/.ssh/authorized_keys del servidor y la PRIVADA solo como secreto.
   Así, si se filtra, la revocas borrando una línea, sin tocar la llave de la instancia. Borra la copia local de la privada.
 
-  Requisitos en el servidor: el repo en ~/chatai_springboot, en main y sin cambios en archivos rastreados
-  (un archivo sin rastrear como compose.tunnel.yaml no estorba), y docker/.env.prod con APP_DOMAIN.
+  Requisitos en el servidor: la carpeta ~/chatbotai con .env.prod (incluye APP_DOMAIN) y Docker. Nada de repositorio.
+
+  Migrar un servidor que hoy usa git (una sola vez):
+    1. mkdir ~/chatbotai y copia ahí tu docker/.env.prod actual (cp ~/chatai_springboot/docker/.env.prod ~/chatbotai/.env.prod).
+    2. Deja los tres paquetes públicos (arriba) y corre el workflow deploy. Como el compose conserva name: chatbotai-prod,
+       reutiliza los mismos volúmenes (base de datos y certificados): no se pierde ningún dato.
+    3. Cuando el deploy salga en verde y la app responda, ya puedes borrar ~/chatai_springboot (haz antes un respaldo, sección 6).
   Recomendado: en GitHub, Environments > production > "Required reviewers" si quieres aprobar cada despliegue.
