@@ -57,10 +57,21 @@ describe('NewAppointmentDialogComponent', () => {
   it('books a new customer from the typed phone and name', () => {
     fillSchedule();
     internals().form.controls.mode.setValue('new');
-    internals().form.patchValue({ phone: ' 55 1234 5678 ', name: ' Beto ' });
+    internals().form.patchValue({ phone: ' +52 55 1234 5678 ', name: ' Beto ' });
 
     internals().submit();
 
-    expect(submissions[0]?.request).toEqual({ phone: '55 1234 5678', name: 'Beto', serviceCode: 'HAIRCUT', startsAt: '2026-12-07T16:00:00Z' });
+    expect(submissions[0]?.request).toEqual({ phone: '+52 55 1234 5678', name: 'Beto', serviceCode: 'HAIRCUT', startsAt: '2026-12-07T16:00:00Z' });
+  });
+
+  it('asks for the country code of a new customer instead of guessing it', () => {
+    fillSchedule();
+    internals().form.controls.mode.setValue('new');
+    internals().form.patchValue({ phone: '55 1234 5678', name: 'Beto' });
+
+    internals().submit();
+
+    expect(submissions).toEqual([]);
+    expect(internals().form.controls.phone.hasError('phoneCountryCode')).toBe(true);
   });
 });

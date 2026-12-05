@@ -103,6 +103,9 @@ export const PHONE_PATTERN = /^[+\d\s().-]+$/;
 const PHONE_MIN_DIGITS = 8;
 const PHONE_MAX_DIGITS = 15;
 
+/** The country code is written by the owner, never guessed: the number starts with "+". */
+export const hasCountryCode = (phone: string): boolean => phone.trim().startsWith('+');
+
 /** The backend takes 8 to 15 digits once the separators are gone. */
 export const hasValidPhoneDigits = (phone: string): boolean => {
   const digits = phone.replace(/\D/g, '').length;

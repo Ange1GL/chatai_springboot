@@ -33,7 +33,13 @@
           {{ item.source.price | currency: item.source.currency : 'symbol-narrow' : '1.0-0' }}
         </dd>
         <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-phone" aria-hidden="true"></i>Teléfono</dt>
-        <dd class="m-0 font-medium tabular-nums">{{ item.source.customerPhone }}</dd>
+        <dd class="m-0 font-medium tabular-nums">
+          @if (item.source.customerPhone.startsWith('+')) {
+            <a class="text-primary no-underline hover:underline" [href]="'tel:' + item.source.customerPhone">{{ item.source.customerPhone }}</a>
+          } @else {
+            {{ item.source.customerPhone }}
+          }
+        </dd>
         @if (item.source.cancelReason) {
           <dt class="flex items-center gap-2 text-muted-color"><i class="pi pi-info-circle" aria-hidden="true"></i>Motivo</dt>
           <dd class="m-0 font-medium">{{ item.source.cancelReason }}</dd>

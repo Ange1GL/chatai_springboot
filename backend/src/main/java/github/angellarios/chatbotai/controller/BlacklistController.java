@@ -6,6 +6,7 @@ import github.angellarios.chatbotai.dto.response.BlockedPageResponse;
 import github.angellarios.chatbotai.security.AuthenticatedUser;
 import github.angellarios.chatbotai.service.BlacklistService;
 import jakarta.validation.Valid;
+import github.angellarios.chatbotai.util.PhoneNumbers;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
@@ -41,7 +42,7 @@ public class BlacklistController {
     @GetMapping
     public BlockedPageResponse list(
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit,
-            @RequestParam(required = false) @Pattern(regexp = "^\\d{8,15}$", message = "Invalid cursor") String cursor) {
+            @RequestParam(required = false) @Pattern(regexp = PhoneNumbers.CURSOR_REGEX, message = "Invalid cursor") String cursor) {
         return blacklist.list(limit, cursor);
     }
 

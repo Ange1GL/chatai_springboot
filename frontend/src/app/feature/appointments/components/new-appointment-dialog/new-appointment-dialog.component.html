@@ -19,12 +19,20 @@
           type="tel"
           formControlName="phone"
           autocomplete="off"
-          placeholder="55 1234 5678"
+          placeholder="+52 771 271 0797"
           [attr.maxlength]="phoneMaxLength"
           [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid"
         />
         @if (form.controls.phone.touched && form.controls.phone.invalid) {
-          <small class="text-red-500">Escribe un teléfono válido (de 8 a 15 dígitos).</small>
+          <small class="text-red-500">
+            @if (form.controls.phone.hasError('phoneCountryCode')) {
+              Agrega la lada del país, por ejemplo +52.
+            } @else {
+              Escribe un teléfono válido (de 8 a 15 dígitos).
+            }
+          </small>
+        } @else {
+          <small class="text-muted-color">Con lada del país, por ejemplo +52 771 271 0797.</small>
         }
       </div>
 

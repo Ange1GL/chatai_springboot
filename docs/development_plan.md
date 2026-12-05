@@ -174,7 +174,7 @@ How the rules are met:
 - **RN-39:** the number is linked to an existing customer when there is one.
 - **RN-42/RN-44:** the text comes from `shop_settings.blocked_message` (editable by the admin), later messages are logged with the phone masked (`***5678`).
 
-Decision to know: phone numbers are stored in a canonical form (digits only; a Mexican `521` + 10 digits becomes `52` + 10 digits), so `+52 55 1234 5678`, `5215512345678` and `525512345678` are the same line. Other countries are compared as digits. If Meta changes how it formats numbers, only `common/phone.ts` needs to change.
+Decision to know (updated in V12): phone numbers are stored as E.164 with the plus (`+52` + 10 digits; the `1` WhatsApp adds to a Mexican mobile, `521` + 10 digits, is dropped), so `+52 55 1234 5678` and WhatsApp's `5215512345678` are the same line `+525512345678`, ready to copy into the dialer. The admin must type the country code (it is never guessed). Rows from before V12 are normalized by the migration and still found through `PhoneNumbers.variants`. Replies to the customer go to the raw number the webhook sent, not to the stored one. Other countries are stored as `+` and their digits. If Meta changes how it formats numbers, only `common/phone.ts` needs to change.
 
 ## Phase 7: WhatsApp integration (RN-06..08, RN-13, RN-25, RN-54)
 

@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** RN-38, RN-39: the admin may type the number in any common format; it is stored in canonical form. */
+/** RN-38, RN-39: the admin types the number with its country code ("+52 ..."), in any common format; it is stored in canonical form. */
 public record BlockCustomerRequest(
         @NotBlank @Size(max = 40) @Pattern(regexp = "^[+\\d\\s().-]+$", message = "Use digits, spaces, + ( ) - only") String phone,
         @Size(min = 1, max = 120) String name,
@@ -15,8 +15,8 @@ public record BlockCustomerRequest(
         @NotBlank @Size(max = 500) String reason) {
 
     @JsonIgnore
-    @AssertTrue(message = "Enter a valid phone number (8 to 15 digits)")
+    @AssertTrue(message = "Enter the phone with its country code, for example +52 771 271 0797")
     public boolean isPhoneValid() {
-        return phone == null || PhoneNumbers.canonical(phone).isPresent();
+        return phone == null || (PhoneNumbers.hasCountryCode(phone) && PhoneNumbers.canonical(phone).isPresent());
     }
 }

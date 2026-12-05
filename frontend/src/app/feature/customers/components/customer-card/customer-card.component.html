@@ -13,7 +13,12 @@
   <div class="min-w-0 flex-1">
     <p class="m-0 truncate font-semibold">{{ customer().name }}</p>
     <p class="m-0 flex items-center gap-1.5 truncate text-sm text-muted-color">
-      <i class="pi pi-phone text-xs" aria-hidden="true"></i>{{ customer().phone }}
+      <i class="pi pi-phone text-xs" aria-hidden="true"></i>
+      @if (customer().phone.startsWith('+')) {
+        <a class="text-inherit no-underline hover:underline" [href]="'tel:' + customer().phone">{{ customer().phone }}</a>
+      } @else {
+        {{ customer().phone }}
+      }
     </p>
     @if (customer().blocked) {
       <span

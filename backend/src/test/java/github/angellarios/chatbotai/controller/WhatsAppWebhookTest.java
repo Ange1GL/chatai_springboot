@@ -114,7 +114,7 @@ class WhatsAppWebhookTest extends WhatsAppTestSupport {
         assertThat(deliver(webhook(text("wamid.1", "5215512345678", "hola"))).getResponse().getStatus()).isEqualTo(200);
 
         CustomerEntity customer = customers.findAll().getFirst();
-        assertThat(customer.getWaNumber()).isEqualTo("5215512345678");   // as WhatsApp sent it: replies go here
+        assertThat(customer.getWaNumber()).isEqualTo("+525512345678");   // stored as +52 and 10 digits, without the 1 WhatsApp adds
         assertThat(customer.getName()).isEqualTo("Ana López");
         ArgumentCaptor<IncomingMessage> captured = ArgumentCaptor.forClass(IncomingMessage.class);
         verify(conversation).handle(captured.capture(), org.mockito.ArgumentMatchers.argThat(c -> c.getId().equals(customer.getId())));
@@ -240,7 +240,7 @@ class WhatsAppWebhookTest extends WhatsAppTestSupport {
         }
         verify(conversation, org.mockito.Mockito.times(messages)).handle(any(), any());
         assertThat(count("select count(*) from processed_message where wa_message_id like 'wamid.burst%'")).isEqualTo(messages);
-        assertThat(count("select count(*) from customer where wa_number like '52155%'")).isEqualTo(messages);
+        assertThat(count("select count(*) from customer where wa_number like '+5255%'")).isEqualTo(messages);
         // generous on purpose (a shared CI runner): the point is "seconds, not a pile-up"
         assertThat(slowest).as("slowest answer in ms").isLessThan(5_000);
     }
@@ -261,7 +261,7 @@ class WhatsAppWebhookTest extends WhatsAppTestSupport {
 
     @Test
     void aBlockedNumberNeverReachesTheConversationAndGetsTheFixedMessageOnce() throws Exception {
-        mvc.perform(json(post("/admin/blacklist").header("Authorization", superadmin), "{\"phone\":\"5215512345678\",\"reason\":\"No se presentó\"}")).andExpect(status().isCreated());
+        mvc.perform(json(post("/admin/blacklist").header("Authorization", superadmin), "{\"phone\":\"+5215512345678\",\"reason\":\"No se presentó\"}")).andExpect(status().isCreated());
 
         deliver(webhook(text("wamid.11", "5215512345678", "quiero una cita")));
         deliver(webhook(text("wamid.12", "5215512345678", "hola?")));
@@ -275,7 +275,7 @@ class WhatsAppWebhookTest extends WhatsAppTestSupport {
 
     @Test
     void anotherNumberIsNotAffectedByTheBlock() throws Exception {
-        mvc.perform(json(post("/admin/blacklist").header("Authorization", superadmin), "{\"phone\":\"5215512345678\",\"reason\":\"x\"}")).andExpect(status().isCreated());
+        mvc.perform(json(post("/admin/blacklist").header("Authorization", superadmin), "{\"phone\":\"+5215512345678\",\"reason\":\"x\"}")).andExpect(status().isCreated());
         deliver(webhook(text("wamid.13", "5215598765432", "hola")));
         verify(conversation).handle(any(), any());
         verify(whatsApp, never()).sendText(any(), any());

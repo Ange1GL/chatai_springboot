@@ -56,7 +56,7 @@ class BlacklistApiTest extends ApiTestSupport {
         mvc.perform(json(post("/admin/blacklist").header("Authorization", admin),
                 "{\"phone\":\"+52 (1) 55 1234-5678\",\"name\":\"  Juan Pérez \",\"reason\":\"  No se presentó 3 veces \"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.phone").value("525512345678"))         // the Mexican mobile marker is folded away
+                .andExpect(jsonPath("$.phone").value("+525512345678"))         // the Mexican mobile marker is folded away
                 .andExpect(jsonPath("$.name").value("Juan Pérez"))
                 .andExpect(jsonPath("$.reason").value("No se presentó 3 veces"))
                 .andExpect(jsonPath("$.customerId").doesNotExist())
@@ -68,13 +68,13 @@ class BlacklistApiTest extends ApiTestSupport {
         CustomerEntity c = new CustomerEntity();
         c.setWaNumber("5215512345678"); // stored the way WhatsApp sent it, with the extra 1
         c = customers.saveAndFlush(c);
-        mvc.perform(json(post("/admin/blacklist").header("Authorization", admin), body("55 1234 5678".replace("55", "52 55"), "abuso")))
+        mvc.perform(json(post("/admin/blacklist").header("Authorization", admin), body("+52 55 1234 5678", "abuso")))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.customerId").value(c.getId()));
     }
 
     @Test
     void theSameNumberTypedDifferentlyIsAlreadyBlocked() throws Exception {
-        assertThat(block(body("5215512345678", "uno")).getResponse().getStatus()).isEqualTo(201);
+        assertThat(block(body("+5215512345678", "uno")).getResponse().getStatus()).isEqualTo(201);
         MvcResult duplicate = block(body("+52 55 1234 5678", "dos"));
         assertThat(duplicate.getResponse().getStatus()).isEqualTo(409);
         assertThat(read(duplicate, "$.code")).isEqualTo("ALREADY_BLOCKED");
@@ -90,7 +90,7 @@ class BlacklistApiTest extends ApiTestSupport {
             for (int i = 0; i < 10; i++) {
                 futures.add(pool.submit(() -> {
                     start.await();
-                    statuses.add(block(body("5215599990000", "carrera")).getResponse().getStatus());
+                    statuses.add(block(body("+5215599990000", "carrera")).getResponse().getStatus());
                     return null;
                 }));
             }
@@ -106,10 +106,10 @@ class BlacklistApiTest extends ApiTestSupport {
     @Test
     void refusesBadNumbersMissingReasonsAndUnknownFields() throws Exception {
         String[] bad = {
-                "{\"phone\":\"abc\",\"reason\":\"x\"}", "{\"phone\":\"1234567\",\"reason\":\"x\"}", "{\"phone\":\"1234567890123456\",\"reason\":\"x\"}",
-                "{\"phone\":\"555-12<script>\",\"reason\":\"x\"}", "{\"reason\":\"x\"}", "{\"phone\":\"5215512345678\"}",
-                "{\"phone\":\"5215512345678\",\"reason\":\"\"}", "{\"phone\":\"5215512345678\",\"reason\":\"   \"}",
-                "{\"phone\":\"5215512345678\",\"reason\":\"x\",\"removedAt\":null}", "{\"phone\":\"5215512345678\",\"reason\":\"" + "x".repeat(501) + "\"}"
+                "{\"phone\":\"abc\",\"reason\":\"x\"}", "{\"phone\":\"55 1234 5678\",\"reason\":\"x\"}", "{\"phone\":\"1234567\",\"reason\":\"x\"}", "{\"phone\":\"1234567890123456\",\"reason\":\"x\"}",
+                "{\"phone\":\"555-12<script>\",\"reason\":\"x\"}", "{\"reason\":\"x\"}", "{\"phone\":\"+5215512345678\"}",
+                "{\"phone\":\"+5215512345678\",\"reason\":\"\"}", "{\"phone\":\"+5215512345678\",\"reason\":\"   \"}",
+                "{\"phone\":\"+5215512345678\",\"reason\":\"x\",\"removedAt\":null}", "{\"phone\":\"+5215512345678\",\"reason\":\"" + "x".repeat(501) + "\"}"
         };
         for (String payload : bad) {
             assertThat(block(payload).getResponse().getStatus()).as(payload).isEqualTo(400);
@@ -119,13 +119,13 @@ class BlacklistApiTest extends ApiTestSupport {
 
     @Test
     void removesANumberAtOnceAndKeepsItAsHistoryAndCanBlockItAgain() throws Exception {
-        int id = JsonPath.read(block(body("5215512345678", "uno")).getResponse().getContentAsString(), "$.id");
+        int id = JsonPath.read(block(body("+5215512345678", "uno")).getResponse().getContentAsString(), "$.id");
         mvc.perform(delete("/admin/blacklist/" + id).header("Authorization", admin)).andExpect(status().isNoContent());
         mvc.perform(get("/admin/blacklist").header("Authorization", admin)).andExpect(jsonPath("$.items.length()").value(0));
         assertThat(jdbc.queryForObject("select removed_at is not null from blocked_customer where blocked_customer_id = ?", Boolean.class, id)).isTrue();
 
         mvc.perform(delete("/admin/blacklist/" + id).header("Authorization", admin)).andExpect(status().isNotFound());   // already removed
-        assertThat(block(body("5215512345678", "otra vez")).getResponse().getStatus()).isEqualTo(201);                 // a second block is allowed
+        assertThat(block(body("+5215512345678", "otra vez")).getResponse().getStatus()).isEqualTo(201);                 // a second block is allowed
         assertThat(jdbc.queryForObject("select count(*) from blocked_customer", Integer.class)).isEqualTo(2);
         mvc.perform(delete("/admin/blacklist/999999").header("Authorization", admin)).andExpect(status().isNotFound());
         mvc.perform(delete("/admin/blacklist/abc").header("Authorization", admin)).andExpect(status().isBadRequest());
@@ -135,7 +135,7 @@ class BlacklistApiTest extends ApiTestSupport {
     void listsOnlyActiveEntriesInPagesOrderedByPhoneWithoutRepeatsOrGaps() throws Exception {
         int toRemove = 0;
         for (int i = 1; i <= 6; i++) {
-            MvcResult added = block(body("5255000000" + i + "0", "motivo " + i));
+            MvcResult added = block(body("+5255000000" + i + "0", "motivo " + i));
             if (i == 3) {
                 toRemove = JsonPath.read(added.getResponse().getContentAsString(), "$.id");
             }
@@ -164,7 +164,7 @@ class BlacklistApiTest extends ApiTestSupport {
 
     @Test
     void everyAddAndRemoveIsAuditedWithTheUserWhoDidIt() throws Exception {
-        int id = JsonPath.read(block(body("5215512345678", "uno")).getResponse().getContentAsString(), "$.id");
+        int id = JsonPath.read(block(body("+5215512345678", "uno")).getResponse().getContentAsString(), "$.id");
         mvc.perform(delete("/admin/blacklist/" + id).header("Authorization", admin)).andExpect(status().isNoContent());
 
         List<Map<String, Object>> rows = jdbc.queryForList("select action, actor_user_id, blocked_customer_id, details->>'phone' as phone from blacklist_audit_log order by blacklist_audit_log_id");
@@ -172,25 +172,25 @@ class BlacklistApiTest extends ApiTestSupport {
         assertThat(rows).allSatisfy(r -> {
             assertThat(r.get("actor_user_id")).isEqualTo(adminUser.getId());
             assertThat(((Number) r.get("blocked_customer_id")).intValue()).isEqualTo(id);
-            assertThat(r.get("phone")).isEqualTo("525512345678");
+            assertThat(r.get("phone")).isEqualTo("+525512345678");
         });
     }
 
     @Test
     void aFailedRequestLeavesNoAuditRow() throws Exception {
-        block(body("5215512345678", "uno"));
-        block(body("5215512345678", "duplicado")); // 409
+        block(body("+5215512345678", "uno"));
+        block(body("+5215512345678", "duplicado")); // 409
         assertThat(jdbc.queryForObject("select count(*) from blacklist_audit_log", Integer.class)).isEqualTo(1);
     }
 
     @Test
     void theEndpointsNeedALoginAndAreOpenToBothProfiles() throws Exception {
         mvc.perform(get("/admin/blacklist")).andExpect(status().isUnauthorized());
-        mvc.perform(json(post("/admin/blacklist"), body("5215512345678", "x"))).andExpect(status().isUnauthorized());
+        mvc.perform(json(post("/admin/blacklist"), body("+5215512345678", "x"))).andExpect(status().isUnauthorized());
         mvc.perform(delete("/admin/blacklist/1")).andExpect(status().isUnauthorized());
 
         createUser(UserRole.SUPERADMIN, "boss@example.com");
         String superadmin = bearer(login("boss@example.com").accessToken());
-        mvc.perform(json(post("/admin/blacklist").header("Authorization", superadmin), body("5215512345678", "x"))).andExpect(status().isCreated());
+        mvc.perform(json(post("/admin/blacklist").header("Authorization", superadmin), body("+5215512345678", "x"))).andExpect(status().isCreated());
     }
 }

@@ -160,7 +160,7 @@ class ChatJourneyTest extends ApiTestSupport {
         var row = appointments.findAll().getFirst();
         assertThat(row.getStatus()).isEqualTo(AppointmentStatus.CONFIRMED);
         mvc.perform(get("/admin/agenda").param("from", TUESDAY).param("to", TUESDAY).header("Authorization", admin))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.days[0].appointments[0].customerPhone").value(ANA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.days[0].appointments[0].customerPhone").value("+525512345678"))
                 .andExpect(jsonPath("$.days[0].appointments[0].status").value("CONFIRMED"));
     }
 
@@ -206,7 +206,7 @@ class ChatJourneyTest extends ApiTestSupport {
     @Test
     void aBlockedNumberGetsOnlyTheFixedMessage() throws Exception {
         mvc.perform(post("/admin/blacklist").header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"phone\":\"" + ANA + "\",\"reason\":\"no se presentó 3 veces\"}")).andExpect(status().isCreated());
+                .content("{\"phone\":\"+" + ANA + "\",\"reason\":\"no se presentó 3 veces\"}")).andExpect(status().isCreated());
 
         Answer reply = say("hola");
         assertThat(reply == null || reply.kind().equals("TEXT")).isTrue();

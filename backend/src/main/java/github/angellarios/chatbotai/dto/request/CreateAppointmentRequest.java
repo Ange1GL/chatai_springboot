@@ -20,8 +20,8 @@ public record CreateAppointmentRequest(
         @NotNull OffsetDateTime startsAt) {
 
     @JsonIgnore
-    @AssertTrue(message = "Enter a valid phone number (8 to 15 digits)")
+    @AssertTrue(message = "Enter the phone with its country code, for example +52 771 271 0797")
     public boolean isPhoneValid() {
-        return phone == null || PhoneNumbers.canonical(phone).isPresent();
+        return phone == null || (PhoneNumbers.hasCountryCode(phone) && PhoneNumbers.canonical(phone).isPresent());
     }
 }

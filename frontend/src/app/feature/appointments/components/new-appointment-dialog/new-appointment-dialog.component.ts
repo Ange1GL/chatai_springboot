@@ -24,6 +24,7 @@ import {
   CustomerOptionDto,
   PHONE_MAX_LENGTH,
   PHONE_PATTERN,
+  hasCountryCode,
   hasValidPhoneDigits,
 } from '../../models/appointment.dto';
 import { AppointmentsService } from '../../service/appointments.service';
@@ -68,6 +69,9 @@ interface ServiceOption {
   label: string;
 }
 
+const phoneCountryCode: ValidatorFn = (control: AbstractControl<string>): ValidationErrors | null =>
+  !control.value || hasCountryCode(control.value) ? null : { phoneCountryCode: true };
+
 const phoneDigits: ValidatorFn = (control: AbstractControl<string>): ValidationErrors | null =>
   !control.value || hasValidPhoneDigits(control.value) ? null : { phoneDigits: true };
 
@@ -104,7 +108,7 @@ export class NewAppointmentDialogComponent {
   protected readonly form: FormGroup<NewAppointmentForm> = this.fb.group({
     mode: this.fb.control<CustomerMode>('existing'),
     customer: this.fb.control<CustomerOptionDto | null>(null, Validators.required),
-    phone: this.fb.control('', [Validators.required, Validators.pattern(PHONE_PATTERN), Validators.maxLength(PHONE_MAX_LENGTH), phoneDigits]),
+    phone: this.fb.control('', [Validators.required, Validators.pattern(PHONE_PATTERN), Validators.maxLength(PHONE_MAX_LENGTH), phoneCountryCode, phoneDigits]),
     name: this.fb.control('', [Validators.required, Validators.maxLength(CUSTOMER_NAME_MAX_LENGTH)]),
     serviceCode: this.fb.control('', Validators.required),
     date: this.fb.control('', Validators.required),

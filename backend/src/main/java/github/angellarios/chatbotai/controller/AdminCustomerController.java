@@ -7,6 +7,7 @@ import java.util.List;
 import github.angellarios.chatbotai.service.AdminCustomerService;
 import github.angellarios.chatbotai.service.CustomerPrivacyService;
 import org.springframework.web.bind.annotation.PostMapping;
+import github.angellarios.chatbotai.util.PhoneNumbers;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
@@ -33,7 +34,7 @@ public class AdminCustomerController {
     @GetMapping
     public PageResponse<AdminCustomerResponse> list(
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit,
-            @RequestParam(required = false) @Pattern(regexp = "^\\d{8,15}$", message = "Invalid cursor") String cursor,
+            @RequestParam(required = false) @Pattern(regexp = PhoneNumbers.CURSOR_REGEX, message = "Invalid cursor") String cursor,
             @RequestParam(required = false) @Size(max = 50) String q) {
         return customers.list(limit, cursor, q);
     }

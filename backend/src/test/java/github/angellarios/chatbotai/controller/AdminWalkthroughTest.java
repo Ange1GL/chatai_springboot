@@ -162,9 +162,9 @@ class AdminWalkthroughTest extends ApiTestSupport {
     void theBlacklistIsManagedAndAuditedAndNeverShowsTheReasonToAnyoneElse() throws Exception {
         var blocked = mvc.perform(as(json(post("/admin/blacklist"), "{\"phone\":\"+52 1 55 1234 5678\",\"name\":\"Ana\",\"reason\":\"No llegó 3 veces\"}"), owner))
                 .andExpect(status().isCreated()).andReturn();
-        mvc.perform(as(json(post("/admin/blacklist"), "{\"phone\":\"5215512345678\",\"reason\":\"otra vez\"}"), owner)).andExpect(status().isConflict());
+        mvc.perform(as(json(post("/admin/blacklist"), "{\"phone\":\"+5215512345678\",\"reason\":\"otra vez\"}"), owner)).andExpect(status().isConflict());
         mvc.perform(as(json(post("/admin/blacklist"), "{\"phone\":\"abc\",\"reason\":\"x\"}"), owner)).andExpect(status().isBadRequest());
-        mvc.perform(as(json(post("/admin/blacklist"), "{\"phone\":\"5215512345678\"}"), owner)).andExpect(status().isBadRequest());   // the reason is required
+        mvc.perform(as(json(post("/admin/blacklist"), "{\"phone\":\"+5215512345678\"}"), owner)).andExpect(status().isBadRequest());   // the reason is required
         mvc.perform(as(get("/admin/blacklist"), owner)).andExpect(jsonPath("$.items.length()").value(1));
 
         mvc.perform(as(delete("/admin/blacklist/" + read(blocked, "$.id")), owner)).andExpect(status().isNoContent());

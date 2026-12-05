@@ -186,7 +186,7 @@ class AdminApiTest extends ApiTestSupport {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.customerName").value("Ana López"))
-                .andExpect(jsonPath("$.customerPhone").value("525512345678"))
+                .andExpect(jsonPath("$.customerPhone").value("+525512345678"))
                 .andExpect(jsonPath("$.serviceCode").value("HAIRCUT"))
                 .andExpect(jsonPath("$.price").value(150));
 
@@ -198,7 +198,7 @@ class AdminApiTest extends ApiTestSupport {
     void theSameCustomerIsFoundByAnyFormOfTheirNumberInsteadOfDuplicated() throws Exception {
         customer("5215512345678", "Ana");                                                       // stored the way WhatsApp sends it (521 + 10 digits)
 
-        mvc.perform(json(post("/admin/appointments").header("Authorization", admin), bookingBody("55 1234 5678", "Ana", freeSlot(0)).replace("55 1234 5678", "52 55 1234 5678")))
+        mvc.perform(json(post("/admin/appointments").header("Authorization", admin), bookingBody("55 1234 5678", "Ana", freeSlot(0)).replace("55 1234 5678", "+52 55 1234 5678")))
                 .andExpect(status().isCreated());
 
         assertThat(customers.count()).isEqualTo(1);
@@ -207,9 +207,9 @@ class AdminApiTest extends ApiTestSupport {
     @Test
     void aTakenTimeIsAConflictAndNothingIsBooked() throws Exception {
         Instant start = freeSlot(0);
-        mvc.perform(json(post("/admin/appointments").header("Authorization", admin), bookingBody("5215512345678", "Ana", start))).andExpect(status().isCreated());
+        mvc.perform(json(post("/admin/appointments").header("Authorization", admin), bookingBody("+5215512345678", "Ana", start))).andExpect(status().isCreated());
 
-        mvc.perform(json(post("/admin/appointments").header("Authorization", admin), bookingBody("5215598765432", "Luis", start)))
+        mvc.perform(json(post("/admin/appointments").header("Authorization", admin), bookingBody("+5215598765432", "Luis", start)))
                 .andExpect(status().isConflict());
 
         assertThat(jdbc.queryForObject("select count(*) from appointment", Long.class)).isEqualTo(1);
@@ -219,7 +219,7 @@ class AdminApiTest extends ApiTestSupport {
     void aTimeThatIsNotARealSlotIsRefused() throws Exception {
         Instant offGrid = freeSlot(0).plusSeconds(7 * 60);
 
-        mvc.perform(json(post("/admin/appointments").header("Authorization", admin), bookingBody("5215512345678", "Ana", offGrid)))
+        mvc.perform(json(post("/admin/appointments").header("Authorization", admin), bookingBody("+5215512345678", "Ana", offGrid)))
                 .andExpect(status().is4xxClientError());
 
         assertThat(jdbc.queryForObject("select count(*) from appointment", Long.class)).isZero();
@@ -228,21 +228,21 @@ class AdminApiTest extends ApiTestSupport {
     @Test
     void aBlockedNumberCannotBeBookedByTheShopEither() throws Exception {
         mvc.perform(post("/admin/blacklist").header("Authorization", admin).contentType("application/json")
-                .content("{\"phone\":\"5215512345678\",\"reason\":\"interno\"}")).andExpect(status().isCreated());
+                .content("{\"phone\":\"+5215512345678\",\"reason\":\"interno\"}")).andExpect(status().isCreated());
 
-        mvc.perform(json(post("/admin/appointments").header("Authorization", admin), bookingBody("5215512345678", "Ana", freeSlot(0))))
+        mvc.perform(json(post("/admin/appointments").header("Authorization", admin), bookingBody("+5215512345678", "Ana", freeSlot(0))))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void theBookingIsValidatedAndNeedsALogin() throws Exception {
         Instant start = freeSlot(0);
-        for (String body : List.of("{}", bookingBody("abc", "Ana", start), bookingBody("123", "Ana", start), bookingBody("5215512345678", "", start),
-                "{\"phone\":\"5215512345678\",\"name\":\"Ana\",\"serviceCode\":\"haircut\",\"startsAt\":\"" + start + "\"}",
-                "{\"phone\":\"5215512345678\",\"name\":\"Ana\",\"serviceCode\":\"HAIRCUT\",\"startsAt\":\"mañana\"}")) {
+        for (String body : List.of("{}", bookingBody("abc", "Ana", start), bookingBody("123", "Ana", start), bookingBody("55 1234 5678", "Ana", start), bookingBody("+5215512345678", "", start),
+                "{\"phone\":\"+5215512345678\",\"name\":\"Ana\",\"serviceCode\":\"haircut\",\"startsAt\":\"" + start + "\"}",
+                "{\"phone\":\"+5215512345678\",\"name\":\"Ana\",\"serviceCode\":\"HAIRCUT\",\"startsAt\":\"mañana\"}")) {
             mvc.perform(json(post("/admin/appointments").header("Authorization", admin), body)).andExpect(status().isBadRequest());
         }
-        mvc.perform(json(post("/admin/appointments"), bookingBody("5215512345678", "Ana", start))).andExpect(status().isUnauthorized());
+        mvc.perform(json(post("/admin/appointments"), bookingBody("+5215512345678", "Ana", start))).andExpect(status().isUnauthorized());
         assertThat(jdbc.queryForObject("select count(*) from appointment", Long.class)).isZero();
     }
 
@@ -368,7 +368,7 @@ class AdminApiTest extends ApiTestSupport {
         Long cancelled = confirmed(all.get(0), MONDAY, 4);
         booking.cancel(cancelled, null, ConversationFlowTest.START);
         mvc.perform(post("/admin/blacklist").header("Authorization", admin).contentType("application/json")
-                .content("{\"phone\":\"" + all.get(1).getWaNumber() + "\",\"reason\":\"secreto interno\"}")).andExpect(status().isCreated());
+                .content("{\"phone\":\"+" + all.get(1).getWaNumber() + "\",\"reason\":\"secreto interno\"}")).andExpect(status().isCreated());
 
         List<String> seen = new ArrayList<>();
         String cursor = null;
@@ -498,7 +498,7 @@ class AdminApiTest extends ApiTestSupport {
     @Test
     void theBlacklistAuditShowsAddAndRemoveNewestFirst() throws Exception {
         MvcResult added = mvc.perform(post("/admin/blacklist").header("Authorization", admin).contentType("application/json")
-                .content("{\"phone\":\"5215512345678\",\"reason\":\"abuso\"}")).andExpect(status().isCreated()).andReturn();
+                .content("{\"phone\":\"+5215512345678\",\"reason\":\"abuso\"}")).andExpect(status().isCreated()).andReturn();
         long entry = json.readTree(added.getResponse().getContentAsString()).get("id").asLong();
         mvc.perform(delete("/admin/blacklist/" + entry).header("Authorization", admin)).andExpect(status().isNoContent());
 
