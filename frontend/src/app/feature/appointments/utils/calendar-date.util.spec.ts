@@ -67,7 +67,7 @@ describe('calendar-date.util', () => {
       toCalendarAppointment(dto(id, at(from), at(to), persisted), TZ, now).status;
     expect(status(1, 11, 12)).toBe('reserved');
     expect(status(2, 10, 11)).toBe('in-progress');
-    expect(status(3, 8, 9)).toBe('to-close');
+    expect(status(3, 8, 9)).toBe('finished');
     expect(status(4, 8, 9, 'COMPLETED')).toBe('finished');
     expect(status(5, 8, 9, 'NO_SHOW')).toBe('no-show');
     expect(status(6, 11, 12, 'CANCELLED')).toBe('cancelled');
@@ -79,7 +79,7 @@ describe('calendar-date.util', () => {
     const end = new Date(2026, 9, 4, 9);
     const later = new Date(2026, 9, 4, 18);
     expect(displayStatus('COMPLETED', start, end, later)).toBe('finished');
-    expect(displayStatus('HELD', start, end, later)).toBe('to-close');
+    expect(displayStatus('HELD', start, end, later)).toBe('cancelled');
   });
 
   it('splits a long range into pieces of at most 31 days', () => {

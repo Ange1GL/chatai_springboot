@@ -2,7 +2,6 @@ import { CalendarAppointment, DisplayStatus } from '../models/calendar.model';
 import { AgendaSection, AgendaSectionId } from '../models/day-agenda.model';
 
 const SECTION_BY_STATUS: Record<DisplayStatus, AgendaSectionId> = {
-  'to-close': 'to-close',
   'in-progress': 'in-progress',
   reserved: 'upcoming',
   finished: 'finished',
@@ -11,10 +10,9 @@ const SECTION_BY_STATUS: Record<DisplayStatus, AgendaSectionId> = {
 };
 
 /** Display order of the sections. */
-const SECTION_ORDER: readonly AgendaSectionId[] = ['to-close', 'in-progress', 'upcoming', 'finished', 'cancelled'];
+const SECTION_ORDER: readonly AgendaSectionId[] = ['in-progress', 'upcoming', 'finished', 'cancelled'];
 
 const SECTION_TITLE: Record<AgendaSectionId, string> = {
-  'to-close': 'Por cerrar',
   'in-progress': 'En curso',
   upcoming: 'Próximas',
   finished: 'Finalizadas',
@@ -28,14 +26,13 @@ const byMostRecentlyFinished = (a: CalendarAppointment, b: CalendarAppointment):
   b.end.getTime() - a.end.getTime() || b.start.getTime() - a.start.getTime();
 
 const SORT_BY_SECTION: Record<AgendaSectionId, (a: CalendarAppointment, b: CalendarAppointment) => number> = {
-  'to-close': byStartAscending,
   'in-progress': byStartAscending,
   upcoming: byStartAscending,
   finished: byMostRecentlyFinished,
   cancelled: byStartAscending,
 };
 
-const isPending = (id: AgendaSectionId): boolean => id === 'to-close' || id === 'in-progress' || id === 'upcoming';
+const isPending = (id: AgendaSectionId): boolean => id === 'in-progress' || id === 'upcoming';
 
 /**
  * Orders a day's appointments by what matters now: in progress, then upcoming (the next one first), then

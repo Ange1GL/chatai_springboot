@@ -59,8 +59,7 @@
   [appointment]="detail()"
   [(visible)]="detailVisible"
   (cancelRequested)="askCancel($event)"
-  (completeRequested)="askClose($event, 'complete')"
-  (noShowRequested)="askClose($event, 'no-show')"
+  (noShowRequested)="askNoShow($event)"
 />
 
 <app-new-appointment-dialog [(visible)]="newVisible" [initialDate]="selectedDate()" [saving]="acting()" (submitted)="createAppointment($event)" />
@@ -69,11 +68,11 @@
 
 <app-confirm-dialog
   [(visible)]="closeVisible"
-  [header]="closeAction() === 'complete' ? 'Completar cita' : 'Marcar no asistió'"
+  header="Marcar no asistió"
   icon="pi-question-circle"
   confirmLabel="Confirmar"
   cancelLabel="Volver"
   [message]="closeMessage()"
   [busy]="acting()"
-  (confirmed)="confirmClose()"
+  (confirmed)="confirmNoShow()"
 />

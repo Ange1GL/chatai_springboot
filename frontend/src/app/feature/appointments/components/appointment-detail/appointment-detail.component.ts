@@ -9,9 +9,7 @@ import { formatLongDay, formatTimeRange } from '../../utils/calendar-format.util
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 
-/** The backend only lets the shop close an appointment once it has started. */
-const CLOSABLE: readonly DisplayStatus[] = ['in-progress', 'to-close'];
-const CANCELLABLE: readonly DisplayStatus[] = ['reserved', 'in-progress', 'to-close'];
+const CANCELLABLE: readonly DisplayStatus[] = ['reserved', 'in-progress'];
 
 @Component({
   selector: 'app-appointment-detail',
@@ -23,11 +21,14 @@ export class AppointmentDetailComponent {
   readonly appointment = input<CalendarAppointment | null>(null);
   readonly visible = model(false);
   readonly cancelRequested = output<CalendarAppointment>();
-  readonly completeRequested = output<CalendarAppointment>();
   readonly noShowRequested = output<CalendarAppointment>();
 
-  protected readonly closable = computed(() => CLOSABLE.includes(this.appointment()?.status ?? 'cancelled'));
-  protected readonly cancellable = computed(() => CANCELLABLE.includes(this.appointment()?.status ?? 'cancelled'));
+  /** An appointment that already started and was never closed counts as done: the owner only corrects the exceptions. */
+  private readonly stillOpen = computed(() => this.appointment()?.source.status === 'CONFIRMED');
+  protected readonly closable = computed(() => this.stillOpen() && ['in-progress', 'finished'].includes(this.appointment()?.status ?? ''));
+  protected readonly cancellable = computed(
+    () => CANCELLABLE.includes(this.appointment()?.status ?? 'cancelled') || (this.stillOpen() && this.appointment()?.status === 'finished'),
+  );
 
   protected readonly style = computed(() => STATUS_STYLE[this.appointment()?.status ?? 'reserved']);
   protected readonly day = computed(() => {

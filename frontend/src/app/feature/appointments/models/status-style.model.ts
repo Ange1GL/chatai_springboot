@@ -26,13 +26,6 @@ export const STATUS_STYLE: Record<DisplayStatus, StatusStyle> = {
     chip: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
     event: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200',
   },
-  'to-close': {
-    label: 'Por cerrar',
-    icon: 'pi-exclamation-circle',
-    dot: 'bg-amber-500',
-    chip: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
-    event: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
-  },
   finished: {
     label: 'Finalizada',
     icon: 'pi-check-circle',

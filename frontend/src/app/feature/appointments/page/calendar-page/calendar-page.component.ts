@@ -32,8 +32,6 @@ const CLOCK_REFRESH_MS = 60_000;
 const SWIPE_MIN_DISTANCE_PX = 60;
 const SWIPE_MAX_VERTICAL_DRIFT_PX = 50;
 
-type CloseAction = 'complete' | 'no-show';
-
 const sameRange = (a: DateRange, b: DateRange): boolean =>
   a.from.getTime() === b.from.getTime() && a.to.getTime() === b.to.getTime();
 
@@ -62,20 +60,16 @@ export class CalendarPageComponent {
   protected readonly cancelVisible = signal(false);
   protected readonly cancelTarget = signal<CalendarAppointment | null>(null);
   protected readonly closeVisible = signal(false);
-  protected readonly closeAction = signal<CloseAction | null>(null);
   protected readonly closeTarget = signal<CalendarAppointment | null>(null);
-  /** True while any action (cancel, complete, no-show) is waiting for the backend. */
+  /** True while any action (cancel, no-show) is waiting for the backend. */
   protected readonly acting = signal(false);
   protected readonly closeMessage = computed(() => {
     const target = this.closeTarget();
-    const action = this.closeAction();
-    if (!target || !action) {
+    if (!target) {
       return '';
     }
     const when = `${formatLongDay(target.start)} a las ${formatTime(target.start)}`;
-    return action === 'complete'
-      ? `Se marcará como completada la cita de ${target.customerName} del ${when}.`
-      : `Se marcará que ${target.customerName} no asistió a la cita del ${when}.`;
+    return `Se marcará que ${target.customerName} no asistió a la cita del ${when}.`;
   });
   protected readonly view = signal<CalendarView>('month');
   protected readonly selectedDate = signal(startOfDay(new Date()));
@@ -162,21 +156,17 @@ export class CalendarPageComponent {
     this.run(this.appointmentsService.cancel(target.id, request), 'Cita cancelada', target.customerName, () => this.cancelVisible.set(false));
   }
 
-  protected askClose(appointment: CalendarAppointment, action: CloseAction): void {
+  protected askNoShow(appointment: CalendarAppointment): void {
     this.closeTarget.set(appointment);
-    this.closeAction.set(action);
     this.closeVisible.set(true);
   }
 
-  protected confirmClose(): void {
+  protected confirmNoShow(): void {
     const target = this.closeTarget();
-    const action = this.closeAction();
-    if (!target || !action) {
+    if (!target) {
       return;
     }
-    const call = action === 'complete' ? this.appointmentsService.complete(target.id) : this.appointmentsService.noShow(target.id);
-    const summary = action === 'complete' ? 'Cita completada' : 'Marcada como no asistió';
-    this.run(call, summary, target.customerName, () => this.closeVisible.set(false));
+    this.run(this.appointmentsService.noShow(target.id), 'Marcada como no asistió', target.customerName, () => this.closeVisible.set(false));
   }
 
   /** Runs one action on an appointment; on success closes its dialog and the drawer, shows a toast and reloads the agenda. */

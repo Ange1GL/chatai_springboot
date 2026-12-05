@@ -66,7 +66,7 @@ export const shiftPeriod = (view: CalendarView, anchor: Date, direction: 1 | -1)
 
 /**
  * What the owner sees. Only HELD and CONFIRMED depend on the clock: before the start they are reserved, between start and end in progress,
- * and after the end they wait for the owner to close them (completed or no-show). The rest are final.
+ * and after the end a CONFIRMED one is taken as done (the owner only marks the exceptions: no-show or cancelled) and a HELD one has expired.
  */
 export const displayStatus = (status: AppointmentStatus, start: Date, end: Date, now: Date): DisplayStatus => {
   switch (status) {
@@ -79,7 +79,7 @@ export const displayStatus = (status: AppointmentStatus, start: Date, end: Date,
       return 'no-show';
     default:
       if (now >= end) {
-        return 'to-close';
+        return status === 'CONFIRMED' ? 'finished' : 'cancelled';
       }
       return now >= start ? 'in-progress' : 'reserved';
   }

@@ -45,10 +45,7 @@
       </dl>
 
       @if (closable()) {
-        <div class="grid grid-cols-2 gap-2">
-          <p-button label="Completada" icon="pi pi-check" [fluid]="true" (onClick)="completeRequested.emit(item)" />
-          <p-button label="No asistió" icon="pi pi-user-minus" severity="secondary" [fluid]="true" (onClick)="noShowRequested.emit(item)" />
-        </div>
+        <p-button label="No asistió" icon="pi pi-user-minus" severity="secondary" [fluid]="true" (onClick)="noShowRequested.emit(item)" />
       }
       @if (cancellable()) {
         <p-button
