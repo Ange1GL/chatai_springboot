@@ -25,6 +25,19 @@ public interface CustomerRepository extends JpaRepository<CustomerEntity, Long> 
             """)
     List<CustomerEntity> findPage(@Param("pattern") String pattern, org.springframework.data.domain.Limit limit);
 
+    /**
+     * For a picker: a few customers whose phone or name contains the pattern (same LIKE pattern as {@link #findPage}), without the
+     * ones whose data was removed. One query, no counts.
+     */
+    @Query("""
+            select c.id as id, c.name as name, c.waNumber as waNumber from CustomerEntity c
+             where (c.waNumber like :pattern escape '!' or lower(c.name) like :pattern escape '!')
+               and c.waNumber not like :anonymizedPattern
+             order by lower(c.name), c.waNumber
+            """)
+    List<CustomerOptionRow> searchOptions(@Param("pattern") String pattern, @Param("anonymizedPattern") String anonymizedPattern,
+                                          org.springframework.data.domain.Limit limit);
+
     @Query("""
             select c from CustomerEntity c
              where c.waNumber > :after and (c.waNumber like :pattern escape '!' or lower(c.name) like :pattern escape '!')

@@ -8,37 +8,69 @@
   [style]="{ width: '28rem', maxWidth: '94vw' }"
 >
   <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4" novalidate>
-    <div class="flex flex-col gap-2">
-      <label for="new-appointment-phone" class="text-sm font-medium">Teléfono del cliente</label>
-      <input
-        pInputText
-        id="new-appointment-phone"
-        type="tel"
-        formControlName="phone"
-        autocomplete="off"
-        placeholder="55 1234 5678"
-        [attr.maxlength]="phoneMaxLength"
-        [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid"
-      />
-      @if (form.controls.phone.touched && form.controls.phone.invalid) {
-        <small class="text-red-500">Escribe un teléfono válido (de 8 a 15 dígitos).</small>
-      }
-    </div>
+    <p-selectbutton formControlName="mode" [options]="modeOptions" optionLabel="label" optionValue="value" [allowEmpty]="false" ariaLabel="Tipo de cliente" />
 
-    <div class="flex flex-col gap-2">
-      <label for="new-appointment-name" class="text-sm font-medium">Nombre</label>
-      <input
-        pInputText
-        id="new-appointment-name"
-        formControlName="name"
-        autocomplete="off"
-        [attr.maxlength]="nameMaxLength"
-        [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
-      />
-      @if (form.controls.name.touched && form.controls.name.invalid) {
-        <small class="text-red-500">El nombre es obligatorio.</small>
-      }
-    </div>
+    @if (isNewCustomer()) {
+      <div class="flex flex-col gap-2">
+        <label for="new-appointment-phone" class="text-sm font-medium">Teléfono del cliente</label>
+        <input
+          pInputText
+          id="new-appointment-phone"
+          type="tel"
+          formControlName="phone"
+          autocomplete="off"
+          placeholder="55 1234 5678"
+          [attr.maxlength]="phoneMaxLength"
+          [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid"
+        />
+        @if (form.controls.phone.touched && form.controls.phone.invalid) {
+          <small class="text-red-500">Escribe un teléfono válido (de 8 a 15 dígitos).</small>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="new-appointment-name" class="text-sm font-medium">Nombre</label>
+        <input
+          pInputText
+          id="new-appointment-name"
+          formControlName="name"
+          autocomplete="off"
+          [attr.maxlength]="nameMaxLength"
+          [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+        />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <small class="text-red-500">El nombre es obligatorio.</small>
+        }
+      </div>
+
+    } @else {
+      <div class="flex flex-col gap-2">
+        <label for="new-appointment-customer" class="text-sm font-medium">Cliente</label>
+        <p-select
+          inputId="new-appointment-customer"
+          formControlName="customer"
+          [options]="customerChoices()"
+          optionLabel="label"
+          optionValue="customer"
+          dataKey="id"
+          [filter]="true"
+          filterBy="label"
+          filterPlaceholder="Buscar por nombre o teléfono"
+          [showClear]="true"
+          placeholder="Busca un cliente"
+          emptyFilterMessage="Sin resultados. Prueba con Cliente nuevo."
+          emptyMessage="Aún no hay clientes."
+          [loading]="customersLoading()"
+          [resetFilterOnHide]="true"
+          (onFilter)="searchCustomers($event.filter)"
+          appendTo="body"
+          styleClass="w-full"
+        />
+        @if (form.controls.customer.touched && form.controls.customer.invalid) {
+          <small class="text-red-500">Elige un cliente o cambia a "Cliente nuevo".</small>
+        }
+      </div>
+    }
 
     <div class="flex flex-col gap-2">
       <label for="new-appointment-service" class="text-sm font-medium">Servicio</label>

@@ -81,6 +81,7 @@ HELD ──confirm──▶ CONFIRMED ──▶ CANCELLED | COMPLETED | NO_SHOW
 - **RN-21** Only `HELD` and `CONFIRMED` **occupy the agenda**. All other states free the slot.
 - **RN-22** `HELD` is a temporary reservation, **5 min** (config), so a slot someone is confirming is not offered to others. On expiry it becomes `EXPIRED`.
 - **RN-22b** In the admin calendar a `CONFIRMED` appointment whose end time has passed is shown as finished by default (derived from the clock in the front, nothing is persisted and there is no job). The owner only marks the exceptions: `NO_SHOW` or cancel. The "completed" button no longer exists in the UI (the endpoint stays).
+- **RN-22c** Manual booking from the admin ("Nueva cita"): the owner picks an existing customer from a search (`GET /admin/customers/search?q=&limit=10`: name or phone contains `q`, at most 10 light rows `{id, name, phone}`, one query, anonymized customers left out) or switches to "Cliente nuevo" and types phone and name. Either way `POST /admin/appointments` receives phone and name, and the customer is found by phone or created.
 - **RN-23** **The database is the only source of truth for preventing overlaps.** MUST NOT rely on "SELECT then INSERT" in app code, nor on the AI.
 - **RN-24** If two customers pick the same slot at once, the **first INSERT wins**; the second gets a controlled error and the bot offers alternatives.
 - **RN-25** WhatsApp webhooks can be resent or duplicated. Process each incoming message **exactly once** (idempotency on the WhatsApp message id, unique `wa_message_id`).

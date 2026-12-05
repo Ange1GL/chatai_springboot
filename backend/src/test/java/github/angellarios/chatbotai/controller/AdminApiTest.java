@@ -407,6 +407,25 @@ class AdminApiTest extends ApiTestSupport {
     }
 
     @Test
+    void pickerSearchReturnsFewLightRowsAndSkipsAnonymizedCustomers() throws Exception {
+        customer("5215510000001", "Ana López");
+        customer("5215510000002", "Ana Pérez");
+        customer("deleted-9", "Cliente eliminado");
+        for (int i = 10; i < 25; i++) {
+            customer("52155100000" + i, "Beto " + i);
+        }
+
+        mvc.perform(get("/admin/customers/search").param("q", "ana").header("Authorization", admin))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].name").value("Ana López"))
+                .andExpect(jsonPath("$[0].phone").value("5215510000001"))
+                .andExpect(jsonPath("$[0].id").isNumber());
+        mvc.perform(get("/admin/customers/search").header("Authorization", admin)).andExpect(jsonPath("$.length()").value(10));
+        mvc.perform(get("/admin/customers/search").param("q", "eliminado").header("Authorization", admin)).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/admin/customers/search").param("limit", "21").header("Authorization", admin)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void searchMatchesNameOrPhoneAndTakesPercentAndUnderscoreLiterally() throws Exception {
         customer("5215510000001", "Ana 50% López");
         customer("5215510000002", "Ana López");

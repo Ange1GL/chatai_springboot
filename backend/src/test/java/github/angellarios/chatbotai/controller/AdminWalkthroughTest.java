@@ -38,6 +38,7 @@ class AdminWalkthroughTest extends ApiTestSupport {
             new Route("/admin/availability?service=HAIRCUT&date=2026-12-01", false),
             new Route("/admin/cancellation-reasons", false),
             new Route("/admin/customers", false),
+            new Route("/admin/customers/search", false),
             new Route("/admin/blacklist", false),
             new Route("/admin/services", false),
             new Route("/admin/hours", false),

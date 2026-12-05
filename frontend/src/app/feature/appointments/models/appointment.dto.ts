@@ -89,6 +89,14 @@ export interface CreateAppointmentRequestDto {
   startsAt: string;
 }
 
+/** A customer in the picker of the new appointment form (GET /admin/customers/search). */
+export interface CustomerOptionDto {
+  id: number;
+  name: string | null;
+  phone: string;
+}
+
+export const CUSTOMER_SEARCH_LIMIT = 10;
 export const CUSTOMER_NAME_MAX_LENGTH = 120;
 export const PHONE_MAX_LENGTH = 40;
 export const PHONE_PATTERN = /^[+\d\s().-]+$/;

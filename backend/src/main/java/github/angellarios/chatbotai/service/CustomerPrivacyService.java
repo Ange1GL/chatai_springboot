@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CustomerPrivacyService {
 
     public static final String ANONYMOUS_NAME = "Cliente eliminado";
-    static final String PLACEHOLDER_PREFIX = "deleted-";
+    public static final String PLACEHOLDER_PREFIX = "deleted-";
 
     private static final Logger log = LoggerFactory.getLogger(CustomerPrivacyService.class);
 

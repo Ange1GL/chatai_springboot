@@ -79,6 +79,15 @@ describe('AppointmentsService', () => {
     expect(http.expectOne(`${ADMIN_URL}/appointments/5/no-show`).request.method).toBe('POST');
   });
 
+  it('searches customers with a trimmed query and the page size', () => {
+    service.searchCustomers('  ana ').subscribe();
+
+    const req = http.expectOne((r) => r.url === `${ADMIN_URL}/customers/search`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('q')).toBe('ana');
+    expect(req.request.params.get('limit')).toBe('10');
+  });
+
   it('cancels with the reason and the note', () => {
     service.cancel(9, { reason: 'PERSONAL', note: 'Me enfermé' }).subscribe();
 

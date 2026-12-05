@@ -12,6 +12,8 @@ import {
   CancelAppointmentRequestDto,
   CancellationReasonDto,
   CreateAppointmentRequestDto,
+  CUSTOMER_SEARCH_LIMIT,
+  CustomerOptionDto,
 } from '../models/appointment.dto';
 import { addDays, dateKey, splitRange } from '../utils/calendar-date.util';
 
@@ -63,6 +65,12 @@ export class AppointmentsService {
   /** The shop books for a customer who came in or called: the slot is held and confirmed at once. */
   create(request: CreateAppointmentRequestDto): Observable<AppointmentDto> {
     return this.http.post<AppointmentDto>(`${ADMIN_URL}/appointments`, request, { context: ownLoading() });
+  }
+
+  /** A few customers whose name or phone contains `query` (all of them, alphabetically, when it is empty). */
+  searchCustomers(query: string): Observable<CustomerOptionDto[]> {
+    const params = new HttpParams().set('q', query.trim()).set('limit', CUSTOMER_SEARCH_LIMIT);
+    return this.http.get<CustomerOptionDto[]>(`${ADMIN_URL}/customers/search`, { params, context: ownLoading() });
   }
 
   /** Every service, the inactive ones included: the form only offers the active ones. */

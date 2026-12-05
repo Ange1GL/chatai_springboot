@@ -1,7 +1,9 @@
 package github.angellarios.chatbotai.controller;
 
 import github.angellarios.chatbotai.dto.response.AdminCustomerResponse;
+import github.angellarios.chatbotai.dto.response.CustomerOptionResponse;
 import github.angellarios.chatbotai.dto.response.PageResponse;
+import java.util.List;
 import github.angellarios.chatbotai.service.AdminCustomerService;
 import github.angellarios.chatbotai.service.CustomerPrivacyService;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,6 +36,14 @@ public class AdminCustomerController {
             @RequestParam(required = false) @Pattern(regexp = "^\\d{8,15}$", message = "Invalid cursor") String cursor,
             @RequestParam(required = false) @Size(max = 50) String q) {
         return customers.list(limit, cursor, q);
+    }
+
+    /** For pickers: at most {@code limit} customers (10 by default) whose name or phone contains {@code q}. */
+    @GetMapping("/search")
+    public List<CustomerOptionResponse> search(
+            @RequestParam(required = false) @Size(max = 50) String q,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(20) int limit) {
+        return customers.search(q, limit);
     }
 
     @GetMapping("/{id}")

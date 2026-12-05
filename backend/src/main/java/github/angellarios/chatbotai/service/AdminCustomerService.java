@@ -1,6 +1,7 @@
 package github.angellarios.chatbotai.service;
 
 import github.angellarios.chatbotai.dto.response.AdminCustomerResponse;
+import github.angellarios.chatbotai.dto.response.CustomerOptionResponse;
 import github.angellarios.chatbotai.dto.response.PageResponse;
 import github.angellarios.chatbotai.exception.ResourceNotFoundException;
 import github.angellarios.chatbotai.mapper.AppointmentMapper;
@@ -59,6 +60,14 @@ public class AdminCustomerService {
                 .map(c -> AdminCustomerResponse.summary(c.getId(), c.getName(), c.getWaNumber(), blocked.contains(c.getWaNumber()), counts.getOrDefault(c.getId(), Map.of()), c.getCreatedAt()))
                 .toList();
         return new PageResponse<>(items, next);
+    }
+
+    /** The few customers a picker shows: part of the name or the phone, anonymized ones left out. One query. */
+    @Transactional(readOnly = true)
+    public List<CustomerOptionResponse> search(String q, int limit) {
+        return customers.searchOptions(likePattern(q), CustomerPrivacyService.PLACEHOLDER_PREFIX + "%", Limit.of(limit)).stream()
+                .map(row -> new CustomerOptionResponse(row.getId(), row.getName(), row.getWaNumber()))
+                .toList();
     }
 
     /** The customer with their latest 20 appointments. */
