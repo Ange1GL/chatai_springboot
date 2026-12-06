@@ -16,7 +16,7 @@
     <properties>
         <java.version>25</java.version>
         <spring-ai.version>2.1.0</spring-ai.version>
-        <archunit.version>1.4.1</archunit.version>
+        <archunit.version>1.5.1</archunit.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <!-- Patch bumps over the Spring Boot 4.2.0 managed versions, flagged by the IDE vulnerability inspector (Mend).
              Remove each one when the Spring Boot parent ships the same version or newer. -->
