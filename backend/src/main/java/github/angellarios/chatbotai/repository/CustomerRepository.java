@@ -16,14 +16,17 @@ public interface CustomerRepository extends JpaRepository<CustomerEntity, Long> 
 
     /**
      * Admin list, keyset-paged by phone (unique). {@code pattern} is a lowercase LIKE pattern with '!' as the escape
-     * character ("%" for everyone), matched against the phone and the name.
+     * character ("%" for everyone), matched against the phone and the name. Customers whose data was removed
+     * ({@code anonymizedPattern}, see CustomerPrivacyService) are not listed: only their appointment history remains.
      */
     @Query("""
             select c from CustomerEntity c
              where (c.waNumber like :pattern escape '!' or lower(c.name) like :pattern escape '!')
+               and c.waNumber not like :anonymizedPattern
              order by c.waNumber
             """)
-    List<CustomerEntity> findPage(@Param("pattern") String pattern, org.springframework.data.domain.Limit limit);
+    List<CustomerEntity> findPage(@Param("pattern") String pattern, @Param("anonymizedPattern") String anonymizedPattern,
+                                  org.springframework.data.domain.Limit limit);
 
     /**
      * For a picker: a few customers whose phone or name contains the pattern (same LIKE pattern as {@link #findPage}), without the
@@ -41,9 +44,11 @@ public interface CustomerRepository extends JpaRepository<CustomerEntity, Long> 
     @Query("""
             select c from CustomerEntity c
              where c.waNumber > :after and (c.waNumber like :pattern escape '!' or lower(c.name) like :pattern escape '!')
+               and c.waNumber not like :anonymizedPattern
              order by c.waNumber
             """)
-    List<CustomerEntity> findPageAfter(@Param("pattern") String pattern, @Param("after") String after, org.springframework.data.domain.Limit limit);
+    List<CustomerEntity> findPageAfter(@Param("pattern") String pattern, @Param("anonymizedPattern") String anonymizedPattern,
+                                       @Param("after") String after, org.springframework.data.domain.Limit limit);
 
     /** Data removal: the customer keeps their row (appointments point at it) but loses name and number. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

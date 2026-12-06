@@ -28,6 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminCustomerService {
 
     private static final int RECENT_APPOINTMENTS = 20;
+    /** LIKE pattern of the number an anonymized customer is left with: they are history, not customers to list or pick. */
+    private static final String ANONYMIZED_PATTERN = CustomerPrivacyService.PLACEHOLDER_PREFIX + "%";
 
     private final CustomerRepository customers;
     private final AppointmentRepository appointments;
@@ -42,15 +44,15 @@ public class AdminCustomerService {
     }
 
     /**
-     * Ordered by phone, keyset-paged: the cursor is the phone of the last item. {@code q} is part of the name or the phone;
+     * Ordered by phone, keyset-paged: the cursor is the phone of the last item. Anonymized customers are left out. {@code q} is part of the name or the phone;
      * {@code %}, {@code _} and {@code !} in it are taken literally.
      */
     @Transactional(readOnly = true)
     public PageResponse<AdminCustomerResponse> list(int limit, String cursor, String q) {
         String pattern = likePattern(q);
         List<CustomerEntity> rows = cursor == null
-                ? customers.findPage(pattern, Limit.of(limit + 1))
-                : customers.findPageAfter(pattern, cursor, Limit.of(limit + 1));
+                ? customers.findPage(pattern, ANONYMIZED_PATTERN, Limit.of(limit + 1))
+                : customers.findPageAfter(pattern, ANONYMIZED_PATTERN, cursor, Limit.of(limit + 1));
         List<CustomerEntity> page = rows.subList(0, Math.min(limit, rows.size()));
         String next = rows.size() > limit ? page.getLast().getWaNumber() : null;
 
@@ -65,7 +67,7 @@ public class AdminCustomerService {
     /** The few customers a picker shows: part of the name or the phone, anonymized ones left out. One query. */
     @Transactional(readOnly = true)
     public List<CustomerOptionResponse> search(String q, int limit) {
-        return customers.searchOptions(likePattern(q), CustomerPrivacyService.PLACEHOLDER_PREFIX + "%", Limit.of(limit)).stream()
+        return customers.searchOptions(likePattern(q), ANONYMIZED_PATTERN, Limit.of(limit)).stream()
                 .map(row -> new CustomerOptionResponse(row.getId(), row.getName(), row.getWaNumber()))
                 .toList();
     }

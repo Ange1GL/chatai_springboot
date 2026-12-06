@@ -18,6 +18,11 @@
         <spring-ai.version>2.1.0</spring-ai.version>
         <archunit.version>1.4.1</archunit.version>
         <bouncycastle.version>1.87</bouncycastle.version>
+        <!-- Patch bumps over the Spring Boot 4.2.0 managed versions, flagged by the IDE vulnerability inspector (Mend).
+             Remove each one when the Spring Boot parent ships the same version or newer. -->
+        <tomcat.version>11.0.29</tomcat.version>
+        <hibernate.version>7.4.17.Final</hibernate.version>
+        <postgresql.version>42.7.15</postgresql.version>
     </properties>
     <dependencies>
         <!-- AI: DeepSeek's own API (api.deepseek.com), authenticated with a plain API key. Version from the Spring AI BOM.

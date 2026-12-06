@@ -407,6 +407,18 @@ class AdminApiTest extends ApiTestSupport {
     }
 
     @Test
+    void anAnonymizedCustomerDisappearsFromTheList() throws Exception {
+        customer("5215510000001", "Ana López");
+        CustomerEntity gone = customer("5215510000002", "Beto");
+        mvc.perform(post("/admin/customers/" + gone.getId() + "/anonymize").header("Authorization", admin)).andExpect(status().isOk());
+
+        mvc.perform(get("/admin/customers").header("Authorization", admin))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].name").value("Ana López"));
+        mvc.perform(get("/admin/customers").param("q", "eliminado").header("Authorization", admin)).andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
     void pickerSearchReturnsFewLightRowsAndSkipsAnonymizedCustomers() throws Exception {
         customer("5215510000001", "Ana López");
         customer("5215510000002", "Ana Pérez");

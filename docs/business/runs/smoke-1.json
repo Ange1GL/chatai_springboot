@@ -1,0 +1,68 @@
+{
+  "summary": {
+    "label": "smoke-1",
+    "clients": 3,
+    "booked": 3,
+    "outcomes": {
+      "confirmed": 3
+    },
+    "messagesIn": 17,
+    "messagesOutByType": {
+      "text": 3,
+      "buttons": 3,
+      "list": 11
+    },
+    "aiTurns": 1,
+    "tokensIn": 2619,
+    "tokensOut": 70,
+    "usd": 0.00087,
+    "mxn": 0.016,
+    "usdPerBooking": 0.00029,
+    "prices": {
+      "in": 0.3,
+      "out": 1.2
+    },
+    "capHit": false
+  },
+  "results": [
+    {
+      "index": 0,
+      "phone": "5215510000000",
+      "persona": "buttons",
+      "booked": true,
+      "outcome": "confirmed",
+      "ms": 7959,
+      "finalText": "¡Listo, Cliente! Tu cita quedó confirmada:\n✂️ Arreglo de barba\n📅 Sábado 5 de diciembre, 5:30 pm\n💵 $100\n👤 Cliente 0\n\nR",
+      "steps": 4,
+      "freeTexts": 0,
+      "messagesIn": 5,
+      "messagesOut": 5
+    },
+    {
+      "index": 1,
+      "phone": "5215510000001",
+      "persona": "buttons",
+      "booked": true,
+      "outcome": "confirmed",
+      "ms": 7765,
+      "finalText": "¡Listo, Cliente! Tu cita quedó confirmada:\n✂️ Corte + barba\n📅 Viernes 11 de diciembre, 12:15 pm\n💵 $220\n👤 Cliente 1\n\nR",
+      "steps": 4,
+      "freeTexts": 0,
+      "messagesIn": 5,
+      "messagesOut": 5
+    },
+    {
+      "index": 2,
+      "phone": "5215510000002",
+      "persona": "messy",
+      "booked": true,
+      "outcome": "confirmed",
+      "ms": 13132,
+      "finalText": "¡Listo, Cliente! Tu cita quedó confirmada:\n✂️ Arreglo de barba\n📅 Sábado 12 de diciembre, 10:45 am\n💵 $100\n👤 Cliente 2\n",
+      "steps": 6,
+      "freeTexts": 3,
+      "messagesIn": 7,
+      "messagesOut": 7
+    }
+  ]
+}
